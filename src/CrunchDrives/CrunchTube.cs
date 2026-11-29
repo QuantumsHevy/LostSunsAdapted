@@ -415,8 +415,7 @@ namespace CrunchDrives
             }
             else
             {
-                float fadeSeconds = (float)CrunchTuning.TubeFadeOutSeconds;
-                level = Mathf.MoveTowards(level, 0f, fadeSeconds > 0f ? dt / fadeSeconds : 1f);
+                level = 0f;
             }
             float fade = level * level * intensity;
             bool visible = fade > 0.0005f;
