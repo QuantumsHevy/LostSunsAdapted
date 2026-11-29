@@ -319,16 +319,44 @@ namespace CrunchDrives
         {
             return b.isStar ? double.PositiveInfinity : b.sphereOfInfluence;
         }
+        static readonly System.Collections.Generic.HashSet<string> zonesNoted = new System.Collections.Generic.HashSet<string>();
+        static double HazardRadius(CelestialBody b)
+        {
+            BodyZone zone = CrunchSettings.ZoneFor(b.name);
+            double limit = zone.MaxAcceleration >= 0.0 ? zone.MaxAcceleration : CrunchSettings.MaxZoneAcceleration;
+            return CrunchMath.HazardRadius(b.gravParameter, limit);
+        }
+        static double ZoneFloorRadius(CelestialBody b)
+        {
+            BodyZone zone = CrunchSettings.ZoneFor(b.name);
+            return CrunchMath.ZoneFloorRadius(HazardRadius(b), b.Radius, zone.Radii, zone.Radius);
+        }
+        static void NoteZone(CelestialBody b, double radius)
+        {
+            if (!zonesNoted.Add(b.name)) return;
+            double legacy = CrunchMath.AdjustedDropoutRadius(NaturalDropoutRadius(b), b.Radius, b.atmosphere ? b.atmosphereDepth : 0.0, SoiOf(b),
+                CrunchSettings.DropoutMultiplier, CrunchTuning.PlayerDropoutAltitude, CrunchTuning.DropoutClearance);
+            if (!(radius > legacy * 1.0001)) return;
+            BodyZone zone = CrunchSettings.ZoneFor(b.name);
+            double hazard = HazardRadius(b);
+            double byRadii = b.Radius * zone.Radii;
+            string why = CrunchText.ZoneReasonGravity;
+            if (hazard < byRadii && byRadii >= zone.Radius) why = CrunchText.ZoneReasonRadii;
+            else if (hazard < zone.Radius && zone.Radius > byRadii) why = CrunchText.ZoneReasonFixed;
+            Debug.Log(CrunchText.LogZoneRaised(b.name, legacy, radius, CrunchMath.GravityAt(b.gravParameter, legacy), why));
+        }
         static double DropoutRadius(CelestialBody b)
         {
-            return CrunchMath.AdjustedDropoutRadius(NaturalDropoutRadius(b), b.Radius, b.atmosphere ? b.atmosphereDepth : 0.0, SoiOf(b),
-                CrunchSettings.DropoutMultiplier, CrunchTuning.PlayerDropoutAltitude, CrunchTuning.DropoutClearance);
+            double radius = CrunchMath.AdjustedDropoutRadius(NaturalDropoutRadius(b), b.Radius, b.atmosphere ? b.atmosphereDepth : 0.0, SoiOf(b),
+                CrunchSettings.DropoutMultiplier, CrunchTuning.PlayerDropoutAltitude, CrunchTuning.DropoutClearance, ZoneFloorRadius(b));
+            NoteZone(b, radius);
+            return radius;
         }
         public static void DropoutAltitudeRange(CelestialBody b, out double minMeters, out double maxMeters)
         {
             double soi = SoiOf(b);
             double radius = CrunchMath.AdjustedDropoutRadius(NaturalDropoutRadius(b), b.Radius, b.atmosphere ? b.atmosphereDepth : 0.0, soi,
-                CrunchSettings.DropoutMultiplier, 0.0, CrunchTuning.DropoutClearance);
+                CrunchSettings.DropoutMultiplier, 0.0, CrunchTuning.DropoutClearance, ZoneFloorRadius(b));
             minMeters = radius - b.Radius;
             maxMeters = CrunchMath.DropoutAltitudeMax(minMeters, soi, b.Radius, CrunchTuning.DropoutAltitudeMaxFactor);
         }
@@ -955,7 +983,7 @@ namespace CrunchDrives
         }
         double SafePeriapsisRadius(CelestialBody b)
         {
-            return b.Radius + (b.atmosphere ? b.atmosphereDepth : 0.0) + stats.CaptureSafeAltitude;
+            return System.Math.Max(b.Radius + (b.atmosphere ? b.atmosphereDepth : 0.0) + stats.CaptureSafeAltitude, HazardRadius(b));
         }
         bool IsCaptured(CelestialBody b, Vector3d r, Vector3d vel, out double periapsisRadius)
         {

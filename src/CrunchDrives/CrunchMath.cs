@@ -185,11 +185,21 @@ namespace CrunchDrives.Core
             double byFloor = bodyRadius + atmosphereDepth + minAltitude;
             return Math.Min(soi, Math.Max(byFraction, byFloor));
         }
-        public static double AdjustedDropoutRadius(double naturalRadius, double bodyRadius, double atmosphereDepth, double soi,
-                                                   double multiplier, double playerAltitude, double clearance)
+        public static double HazardRadius(double gravParameter, double maxAcceleration)
         {
-            double altitude = Math.Max(0.0, naturalRadius - bodyRadius) * Math.Max(0.0, multiplier) + Math.Max(0.0, playerAltitude);
-            double radius = bodyRadius + altitude;
+            if (!(gravParameter > 0.0) || !(maxAcceleration > 0.0)) return 0.0;
+            double r = Math.Sqrt(gravParameter / maxAcceleration);
+            return double.IsInfinity(r) ? 0.0 : r;
+        }
+        public static double GravityAt(double gravParameter, double radius)
+            => radius > 0.0 ? gravParameter / (radius * radius) : 0.0;
+        public static double ZoneFloorRadius(double hazardRadius, double bodyRadius, double radii, double fixedRadius)
+            => Math.Max(Math.Max(hazardRadius, bodyRadius * Math.Max(0.0, radii)), Math.Max(0.0, fixedRadius));
+        public static double AdjustedDropoutRadius(double naturalRadius, double bodyRadius, double atmosphereDepth, double soi,
+                                                   double multiplier, double playerAltitude, double clearance, double safetyRadius = 0.0)
+        {
+            double altitude = Math.Max(0.0, naturalRadius - bodyRadius) * Math.Max(0.0, multiplier);
+            double radius = Math.Max(bodyRadius + altitude, safetyRadius) + Math.Max(0.0, playerAltitude);
             bool finite = !(double.IsInfinity(soi) || soi > 1e20);
             double floor = bodyRadius + atmosphereDepth + clearance;
             if (finite) floor = Math.Min(floor, soi);

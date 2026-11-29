@@ -717,4 +717,125 @@ public class CrunchMathTests
     [Fact]
     public void Slider_max_has_no_soi_cap_for_a_star()
         => Assert.Equal(20.0 * 261600000.0, CrunchMath.DropoutAltitudeMax(261600000.0, double.PositiveInfinity, 261600000.0, 20.0), 3);
+    [Fact]
+    public void The_hazard_radius_is_where_gravity_equals_the_limit()
+    {
+        double radius = CrunchMath.HazardRadius(3.5316e12, 20.0);
+        Assert.Equal(20.0, CrunchMath.GravityAt(3.5316e12, radius), 6);
+    }
+    [Fact]
+    public void A_stronger_limit_pushes_the_hazard_radius_out()
+        => Assert.True(CrunchMath.HazardRadius(3.5316e12, 5.0) > CrunchMath.HazardRadius(3.5316e12, 20.0));
+    [Fact]
+    public void A_heavier_body_has_a_bigger_hazard_radius()
+        => Assert.True(CrunchMath.HazardRadius(1e18, 20.0) > CrunchMath.HazardRadius(1e12, 20.0));
+    [Fact]
+    public void No_limit_or_no_usable_mass_means_no_hazard_radius()
+    {
+        Assert.Equal(0.0, CrunchMath.HazardRadius(3.5316e12, 0.0), 9);
+        Assert.Equal(0.0, CrunchMath.HazardRadius(3.5316e12, -1.0), 9);
+        Assert.Equal(0.0, CrunchMath.HazardRadius(3.5316e12, double.NaN), 9);
+        Assert.Equal(0.0, CrunchMath.HazardRadius(0.0, 20.0), 9);
+        Assert.Equal(0.0, CrunchMath.HazardRadius(-5.0, 20.0), 9);
+        Assert.Equal(0.0, CrunchMath.HazardRadius(double.NaN, 20.0), 9);
+        Assert.Equal(0.0, CrunchMath.HazardRadius(double.PositiveInfinity, 20.0), 9);
+    }
+    [Fact]
+    public void Gravity_follows_the_inverse_square_of_the_radius()
+    {
+        Assert.InRange(CrunchMath.GravityAt(3.5316e12, 600000.0), 9.80, 9.82);
+        Assert.Equal(CrunchMath.GravityAt(3.5316e12, 600000.0) / 4.0, CrunchMath.GravityAt(3.5316e12, 1200000.0), 9);
+    }
+    [Fact]
+    public void Gravity_at_no_radius_is_zero_rather_than_infinite()
+    {
+        Assert.Equal(0.0, CrunchMath.GravityAt(3.5316e12, 0.0), 9);
+        Assert.Equal(0.0, CrunchMath.GravityAt(3.5316e12, -10.0), 9);
+    }
+    [Fact]
+    public void The_zone_floor_is_the_largest_of_its_parts()
+    {
+        Assert.Equal(2e6, CrunchMath.ZoneFloorRadius(1e6, 1e5, 4.0, 2e6), 3);
+        Assert.Equal(1e6, CrunchMath.ZoneFloorRadius(1e6, 1e5, 4.0, 0.0), 3);
+        Assert.Equal(4e5, CrunchMath.ZoneFloorRadius(1e5, 1e5, 4.0, 0.0), 3);
+        Assert.Equal(1e5, CrunchMath.ZoneFloorRadius(1e5, 1e5, 0.0, 0.0), 3);
+    }
+    [Fact]
+    public void Unset_or_negative_zone_floor_parts_add_nothing()
+    {
+        Assert.Equal(0.0, CrunchMath.ZoneFloorRadius(0.0, 1e5, 0.0, 0.0), 9);
+        Assert.Equal(0.0, CrunchMath.ZoneFloorRadius(0.0, 1e5, -3.0, -5.0), 9);
+    }
+    [Fact]
+    public void No_safety_radius_gives_the_same_zone_as_before()
+    {
+        double without = CrunchMath.AdjustedDropoutRadius(770000.0, 600000.0, 70000.0, 84159286.0, 2.0, 10000.0, 1000.0);
+        double with = CrunchMath.AdjustedDropoutRadius(770000.0, 600000.0, 70000.0, 84159286.0, 2.0, 10000.0, 1000.0, 0.0);
+        Assert.Equal(without, with, 3);
+        Assert.Equal(600000.0 + 2.0 * 170000.0 + 10000.0, with, 3);
+    }
+    [Fact]
+    public void A_safety_radius_above_the_natural_zone_raises_it()
+        => Assert.Equal(2e8, CrunchMath.AdjustedDropoutRadius(670000.0, 335000.0, 0.0, double.PositiveInfinity, 1.0, 0.0, 1000.0, 2e8), 3);
+    [Fact]
+    public void A_safety_radius_below_the_natural_zone_changes_nothing()
+        => Assert.Equal(770000.0, CrunchMath.AdjustedDropoutRadius(770000.0, 600000.0, 70000.0, 84159286.0, 1.0, 0.0, 1000.0, 100000.0), 3);
+    [Fact]
+    public void A_small_multiplier_cannot_shrink_a_zone_below_its_safety_radius()
+        => Assert.Equal(2e8, CrunchMath.AdjustedDropoutRadius(670000.0, 335000.0, 0.0, double.PositiveInfinity, 0.1, 0.0, 1000.0, 2e8), 3);
+    [Fact]
+    public void A_zero_multiplier_cannot_shrink_a_zone_below_its_safety_radius()
+        => Assert.Equal(2e8, CrunchMath.AdjustedDropoutRadius(670000.0, 335000.0, 0.0, double.PositiveInfinity, 0.0, 0.0, 1000.0, 2e8), 3);
+    [Fact]
+    public void Player_altitude_is_added_on_top_of_the_safety_radius()
+        => Assert.Equal(2e8 + 5e6, CrunchMath.AdjustedDropoutRadius(670000.0, 335000.0, 0.0, double.PositiveInfinity, 1.0, 5e6, 1000.0, 2e8), 3);
+    [Fact]
+    public void A_safety_radius_is_still_capped_by_a_finite_soi()
+        => Assert.Equal(1e7, CrunchMath.AdjustedDropoutRadius(770000.0, 600000.0, 70000.0, 1e7, 1.0, 0.0, 1000.0, 2e8), 3);
+    [Fact]
+    public void A_star_has_no_soi_cap_on_its_safety_radius()
+        => Assert.Equal(1e12, CrunchMath.AdjustedDropoutRadius(2.0 * 261600000.0, 261600000.0, 0.0, double.PositiveInfinity, 1.0, 0.0, 1000.0, 1e12), 3);
+    [Theory]
+    [InlineData(1.1723328e18, 261600000.0, 0.0, double.PositiveInfinity)]
+    [InlineData(1.6860938e11, 250000.0, 0.0, 9646663.0)]
+    [InlineData(8.1717302e12, 700000.0, 90000.0, 85109365.0)]
+    [InlineData(3.5316e12, 600000.0, 70000.0, 84159286.0)]
+    [InlineData(2.82528e14, 6000000.0, 200000.0, 2455985200.0)]
+    [InlineData(7.4410815e10, 210000.0, 0.0, 119080000.0)]
+    [InlineData(2.82528e12, 600000.0, 0.0, 10856518.0)]
+    [InlineData(1.962e12, 500000.0, 50000.0, 3723645.8)]
+    public void A_20_m_per_s2_limit_leaves_every_stock_zone_and_capture_orbit_alone(double mu, double radius, double atmosphere, double soi)
+    {
+        double natural = CrunchMath.DropoutRadius(soi, radius, atmosphere, 0.00625, 100000.0, 2.0);
+        double hazard = CrunchMath.HazardRadius(mu, 20.0);
+        double floor = CrunchMath.ZoneFloorRadius(hazard, radius, 0.0, 0.0);
+        double before = CrunchMath.AdjustedDropoutRadius(natural, radius, atmosphere, soi, 1.0, 0.0, 1000.0);
+        double after = CrunchMath.AdjustedDropoutRadius(natural, radius, atmosphere, soi, 1.0, 0.0, 1000.0, floor);
+        Assert.Equal(before, after, 3);
+        Assert.True(hazard <= radius + atmosphere + 50000.0);
+    }
+    [Fact]
+    public void A_star_zone_of_two_radii_is_deadly_around_a_neutron_star_and_the_limit_fixes_it()
+    {
+        const double mu = 7.46e17;
+        const double radius = 335150.0;
+        double natural = CrunchMath.DropoutRadius(double.PositiveInfinity, radius, 0.0, 0.00625, 100000.0, 2.0);
+        double before = CrunchMath.AdjustedDropoutRadius(natural, radius, 0.0, double.PositiveInfinity, 1.0, 0.0, 1000.0);
+        double floor = CrunchMath.ZoneFloorRadius(CrunchMath.HazardRadius(mu, 20.0), radius, 0.0, 0.0);
+        double after = CrunchMath.AdjustedDropoutRadius(natural, radius, 0.0, double.PositiveInfinity, 1.0, 0.0, 1000.0, floor);
+        Assert.Equal(2.0 * radius, before, 3);
+        Assert.True(CrunchMath.GravityAt(mu, before) > 1e6);
+        Assert.True(2.0 * mu * 77.6 / (before * before * before) > 100.0);
+        Assert.True(after > 100.0 * before);
+        Assert.InRange(CrunchMath.GravityAt(mu, after), 19.99, 20.01);
+        Assert.True(2.0 * mu * 77.6 / (after * after * after) < 1e-3);
+    }
+    [Fact]
+    public void A_radius_multiplier_enlarges_a_star_zone_and_the_gravity_limit_still_applies()
+    {
+        double floor = CrunchMath.ZoneFloorRadius(CrunchMath.HazardRadius(1e12, 20.0), 335150.0, 4.0, 0.0);
+        Assert.Equal(4.0 * 335150.0, floor, 3);
+        double heavy = CrunchMath.ZoneFloorRadius(CrunchMath.HazardRadius(7.46e17, 20.0), 335150.0, 4.0, 0.0);
+        Assert.Equal(CrunchMath.HazardRadius(7.46e17, 20.0), heavy, 3);
+    }
 }

@@ -268,6 +268,28 @@ namespace CrunchDrives
         {
             return string.Format("[LSA] [CrunchDrives] Settings.cfg: FX width ignores part(s): {0}", parts.Length > 0 ? parts : "(none)");
         }
+        public static string LogSettingsZones(double maxAcceleration, int bodies)
+        {
+            return string.Format("[LSA] [CrunchDrives] Settings.cfg: dropout zone gravity limit {0}, {1} body zone node(s)",
+                maxAcceleration > 0.0 ? string.Format("{0:G4} m/s^2", maxAcceleration) : "off", bodies);
+        }
+        public const string LogBodyZoneNoName = "[LSA] [CrunchDrives] LSA_CRUNCHDRIVES_BODY ignored: it has no name";
+        public static string LogBodyZone(string body, double radii, double radius, double maxAcceleration)
+        {
+            return string.Format("[LSA] [CrunchDrives] Body zone for {0}: radius multiplier {1}, fixed radius {2}, gravity limit {3}",
+                body,
+                radii > 0.0 ? string.Format("{0:G4}", radii) : "unset",
+                radius > 0.0 ? CrunchMath.FormatScaled(radius, "m") : "unset",
+                maxAcceleration < 0.0 ? "unset" : (maxAcceleration > 0.0 ? string.Format("{0:G4} m/s^2", maxAcceleration) : "off"));
+        }
+        public const string ZoneReasonGravity = "gravity limit";
+        public const string ZoneReasonRadii = "radius multiplier";
+        public const string ZoneReasonFixed = "fixed radius";
+        public static string LogZoneRaised(string body, double fromRadius, double toRadius, double gravityAtOldEdge, string reason)
+        {
+            return string.Format("[LSA] [CrunchDrives] Dropout zone of {0} raised from {1} to {2} ({3}; gravity at the old edge {4:G3} m/s^2)",
+                body, CrunchMath.FormatScaled(fromRadius, "m"), CrunchMath.FormatScaled(toRadius, "m"), reason, gravityAtOldEdge);
+        }
         public const string LogSpheresIgnored = "[LSA] [CrunchDrives] Dropout spheres ignored for this crunch (PLAYER ASSUMES RISK OF PHYSICS INSTABILITY)";
         public const string LogNoGlowMaterial = "[LSA] [CrunchDrives] No emissives found on part";
         public static string LogGlowMaterials(int materials, int renderers)

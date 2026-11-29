@@ -94,6 +94,7 @@ namespace CrunchDrives
         public const bool DefaultAllowNearbyCraft = true;
         public const bool DefaultUseTurnController = true;
         public const double DefaultDropoutMultiplier = 1.0;
+        public const double DefaultMaxZoneAcceleration = 20.0;  // Gravity in m/s^2 allowed at a dropout zone's edge; 0 = no limit.
         public const bool DefaultLooseStart = true;
         public const bool DefaultIgnoreDropout = false;
         public static readonly string[] DefaultTubeIgnoredParts = { "sspx-expandable-centrifuge-5-1" };
