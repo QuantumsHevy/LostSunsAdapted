@@ -81,7 +81,7 @@ namespace CrunchDrives
         public const double DropoutAltitudeMaxFactor = 20.0;        // Maximum dropout altitude slider multiplier.
         public const double DropoutAltitudeEditorMax = 5000000.0;   // Maximum VAB/SPH dropout altitude in meters.
         // Arrival
-        public const double CaptureSpeedFraction = 0.9875;
+        public const double CaptureSpeedFraction = 0.75;
         public const double CaptureSafeAltitude = 50000.0;
         public const double ArrivalSettleSeconds = 0.125;       // Reference-body switch settle time.
         public const double ArrivalDelaySeconds = 0.125;        // Delay before SAS and capture assistance start.
