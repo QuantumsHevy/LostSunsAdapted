@@ -9,7 +9,7 @@ namespace CrunchDrives
         const string MainGroup = "CrunchDrive";
         const string TargetGroup = "CrunchDriveTarget";
         const string LegacyManualModeName = "Fixed-Time";
-        const float MaxManualSeconds = 1000000f;
+        const float MaxManualSeconds = 1e9f;
         const string FxSpool = "crunchSpool";
         const string FxReady = "crunchReady";
         const string FxEngage = "crunchEngage";

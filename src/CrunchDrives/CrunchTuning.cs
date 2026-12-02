@@ -4,7 +4,7 @@ namespace CrunchDrives
     public static class CrunchTuning
     {
         // Speed
-        public const double MinSpeedC = 0.25;
+        public const double MinSpeedC = 0.0025;
         public const double MaxSpeedC = 250.0;
         public const double RampSeconds = 7.5;  // Speed ramp-up/ramp-down duration for a crunch's leg.
         // Spool
@@ -37,7 +37,7 @@ namespace CrunchDrives
         public const int TubeSegments = 36;
         public const int TubeRings = 18;
         public const double TubeFullBrightnessC = 1.0;
-        public const double TubeMinBrightness = 0.25;
+        public const double TubeMinBrightness = 0.0025;
         public const double TubeFadeOutSeconds = 1.375;
         public const double TubeFitMaxFactor = 1.75;        // Maximum tube length multiplier for off-axis parts.
         public const double TubeLightIntensity = 2.5;
