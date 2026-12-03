@@ -838,4 +838,48 @@ public class CrunchMathTests
         double heavy = CrunchMath.ZoneFloorRadius(CrunchMath.HazardRadius(7.46e17, 20.0), 335150.0, 4.0, 0.0);
         Assert.Equal(CrunchMath.HazardRadius(7.46e17, 20.0), heavy, 3);
     }
+    [Fact]
+    public void The_ring_limit_is_the_ring_radius_with_the_fx_padding()
+        => Assert.Equal(3.75 * 1.125, CrunchMath.RingLimit(3.75, 1.125, 0.5), 9);
+    [Fact]
+    public void A_tiny_ring_still_has_the_minimum_limit()
+        => Assert.Equal(0.5, CrunchMath.RingLimit(0.1, 1.125, 0.5), 9);
+    [Fact]
+    public void A_part_inside_the_limit_is_not_oversize()
+    {
+        Assert.False(CrunchMath.ExceedsRing(3.0, 4.2));
+        Assert.False(CrunchMath.ExceedsRing(4.2, 4.2));
+    }
+    [Fact]
+    public void A_part_past_the_limit_is_oversize()
+        => Assert.True(CrunchMath.ExceedsRing(4.21, 4.2));
+    [Fact]
+    public void Nothing_is_oversize_without_a_limit()
+    {
+        Assert.False(CrunchMath.ExceedsRing(100.0, 0.0));
+        Assert.False(CrunchMath.ExceedsRing(100.0, -1.0));
+    }
+    [Fact]
+    public void A_wider_ring_never_makes_more_parts_oversize()
+    {
+        for (int i = 0; i <= 40; i++)
+        {
+            bool narrow = CrunchMath.ExceedsRing(4.0, CrunchMath.RingLimit(1.0 + i * 0.1, 1.125, 0.5));
+            bool wide = CrunchMath.ExceedsRing(4.0, CrunchMath.RingLimit(1.0 + (i + 1) * 0.1, 1.125, 0.5));
+            Assert.True(!wide || narrow);
+        }
+    }
+    [Fact]
+    public void Dense_air_is_above_the_density_limit_and_thin_air_is_not()
+    {
+        Assert.True(CrunchMath.IsDenseAtmosphere(1.225, 0.05));
+        Assert.False(CrunchMath.IsDenseAtmosphere(0.01, 0.05));
+        Assert.False(CrunchMath.IsDenseAtmosphere(0.05, 0.05));
+    }
+    [Fact]
+    public void Vacuum_is_never_dense_and_no_limit_means_no_detonation()
+    {
+        Assert.False(CrunchMath.IsDenseAtmosphere(0.0, 0.05));
+        Assert.False(CrunchMath.IsDenseAtmosphere(50.0, 0.0));
+    }
 }

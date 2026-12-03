@@ -66,7 +66,7 @@ namespace CrunchDrives
         public bool IsBuilt { get { return built; } }
         static Shader shader;
         static Texture2D glowTexture;
-        static readonly Vector3[] corners = new Vector3[CornerCount];
+        internal static readonly Vector3[] corners = new Vector3[CornerCount];
         static readonly float[] cornerAlong = new float[CornerCount];
         static readonly float[] cornerRadial = new float[CornerCount];
         static readonly List<Vector3> vertexBuffer = new List<Vector3>();
@@ -321,7 +321,7 @@ namespace CrunchDrives
             for (int i = 0; i < work.Length; i++) work[i].a = alphas[i] * fade;
             mesh.colors = work;
         }
-        static IEnumerable<Renderer> MeshRenderers(Part part)
+        internal static IEnumerable<Renderer> MeshRenderers(Part part)
         {
             List<MeshRenderer> meshes = part.FindModelComponents<MeshRenderer>();
             for (int i = 0; i < meshes.Count; i++) yield return meshes[i];
@@ -330,7 +330,11 @@ namespace CrunchDrives
         }
         bool Usable(Renderer r)
         {
-            return r != null && r.enabled && r.gameObject.activeInHierarchy && !r.transform.IsChildOf(root.transform) && !IsEffect(r);
+            return Usable(r, root.transform);
+        }
+        internal static bool Usable(Renderer r, Transform skip)
+        {
+            return r != null && r.enabled && r.gameObject.activeInHierarchy && (skip == null || !r.transform.IsChildOf(skip)) && !IsEffect(r);
         }
         static bool IsEffect(Renderer r)
         {
@@ -339,7 +343,7 @@ namespace CrunchDrives
             string n = m.shader.name;
             return n.StartsWith("Waterfall") || n.Contains("Particles") || m.renderQueue >= 3000;
         }
-        static float MeshRadial(Renderer r, Vector3 center, Vector3 axis, float boxRadial, out string how)
+        internal static float MeshRadial(Renderer r, Vector3 center, Vector3 axis, float boxRadial, out string how)
         {
             how = "box";
             if (r is SkinnedMeshRenderer) return boxRadial;
@@ -371,7 +375,7 @@ namespace CrunchDrives
             }
             return Mathf.Min(boxRadial, Mathf.Sqrt(Mathf.Max(0f, widest)));
         }
-        static int ObbCorners(Renderer r)
+        internal static int ObbCorners(Renderer r)
         {
             Bounds b;
             SkinnedMeshRenderer skinned = r as SkinnedMeshRenderer;

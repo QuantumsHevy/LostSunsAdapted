@@ -234,6 +234,9 @@ namespace CrunchDrives
         {
             return string.Format("The craft is pointed {0:F1}\u00b0 off-target (limit {1:F1}\u00b0).", errDeg, tolDeg);
         }
+        public static string RefuseOversize(string parts) { return "Some parts reach past the crunch ring's radius: " + parts + "."; }
+        public static string WarnShear(string parts) { return "WARNING: " + parts + " reach past the crunch ring's radius and may be shorn off."; }
+        public static string MsgSheared(string parts) { return "Shorn off " + parts + "."; }
         public const string RefuseNoTarget = "A target is required for this travel mode.";
         public const string RefuseTooClose = "The target is too close to compress a field.";
         public const string StopByPlayer = "Stopped by the player.";
@@ -241,6 +244,8 @@ namespace CrunchDrives
         public const string StopVesselChanged = "The active craft changed.";
         public const string StopOtherVessel = "Another craft entered physics range.";
         public const string StopEngineThrust = "Engine vibrations have unbalanced the Casimir blades.";
+        public const string StopEngineBlast = "Engine vibrations have destroyed the Casimir blades.";
+        public const string StopAtmosphereBlast = "The crunch field met dense atmosphere.";
         public const string StopTargetLost = "Target lost.";
         public const string StopDuration = "Crunch complete.";
         public static string StopNoCharge(double drawn)
@@ -263,6 +268,10 @@ namespace CrunchDrives
         public static string LogSettingsLoaded(bool warp, bool nearby, bool controller, double multiplier, bool loose, bool ignore)
         {
             return string.Format("[LSA] [CrunchDrives] Settings.cfg: time warp {0}, nearby craft {1}, turn controller {2}, dropout multiplier {3:G4}, loose start {4}, ignore dropout spheres {5}", warp, nearby, controller, multiplier, loose, ignore);
+        }
+        public static string LogSettingsSafety(bool refuse)
+        {
+            return string.Format("[LSA] [CrunchDrives] Settings.cfg: unsafe starts are {0}", refuse ? "refused (refuseWhenUnsafe = true)" : "allowed (refuseWhenUnsafe = false)");
         }
         public static string LogSettingsTubeIgnored(string parts)
         {
@@ -323,6 +332,22 @@ namespace CrunchDrives
         public static string LogTubeIgnored(string parts)
         {
             return "[LSA] [CrunchDrives] FX width skipped for ignored part(s): " + parts + " (still counted for length)";
+        }
+        public static string LogShearFound(int count, double limit, string parts)
+        {
+            return string.Format("[LSA] [CrunchDrives] {0} part(s) reach past the crunch ring limit of {1:F2} m: {2}", count, limit, parts);
+        }
+        public static string LogBystanderPacked(string vessel)
+        {
+            return "[LSA] [CrunchDrives] Put on rails: " + vessel;
+        }
+        public static string LogBystanderFailed(string vessel, string error)
+        {
+            return "[LSA] [CrunchDrives] Could not leave " + vessel + " behind: " + error;
+        }
+        public static string LogDriveDetonated(string part)
+        {
+            return "[LSA] [CrunchDrives] Detonating crunch drive(s) " + part;
         }
         public static string LogTubePoking(int corners)
         {

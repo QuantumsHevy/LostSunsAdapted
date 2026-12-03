@@ -158,6 +158,12 @@ namespace CrunchDrives.Core
             if (length > along * maxFactor) { capped = true; return along * maxFactor; }
             return length;
         }
+        public static double RingLimit(double ringRadius, double padding, double minRadius)
+            => Math.Max(minRadius, ringRadius * padding);
+        public static bool ExceedsRing(double radial, double limit)
+            => limit > 0.0 && radial > limit;
+        public static bool IsDenseAtmosphere(double density, double limit)
+            => limit > 0.0 && density > limit;
         public static bool MovesAwayFrom(Vec3d position, Vec3d heading, Vec3d center)
         {
             return Vec3d.Dot(heading, position - center) >= 0.0;

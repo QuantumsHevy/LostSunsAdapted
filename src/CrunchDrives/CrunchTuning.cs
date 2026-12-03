@@ -58,6 +58,10 @@ namespace CrunchDrives
         public const double FlashLightIntensity = 2.5;
         // Safety
         public const double EngineGraceSeconds = 0.25;
+        public const double ShearCheckSeconds = 0.25;           // Time between checks for parts reaching past the ring during a crunch.
+        public const double WarningSeconds = 8.0;               // On-screen time of unsafe-start warnings.
+        public const double AtmosphereBlastDensity = 0.05;      // Atmospheric density (kg/m^3) above which the crunch field detonates the drive.
+        public const double DriveBlastPotential = 5.0;          // Minimum explosion potential of a drive that detonates.
         // Targeting
         public const double TargetAlignToleranceDeg = 10.0;
         public const double TurnAlignToleranceDeg = 2.5;
@@ -97,6 +101,7 @@ namespace CrunchDrives
         public const double DefaultMaxZoneAcceleration = 20.0;  // Gravity in m/s^2 allowed at a dropout zone's edge; 0 = no limit.
         public const bool DefaultLooseStart = true;
         public const bool DefaultIgnoreDropout = false;
+        public const bool DefaultRefuseWhenUnsafe = false;
         public static readonly string[] DefaultTubeIgnoredParts = { "sspx-expandable-centrifuge-5-1" };
         // Player Controls
         public static TravelMode Mode = TravelMode.TwoLeg;

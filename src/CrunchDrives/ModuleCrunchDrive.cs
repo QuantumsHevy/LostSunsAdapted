@@ -15,6 +15,7 @@ namespace CrunchDrives
         const string FxEngage = "crunchEngage";
         const string FxField = "crunchField";
         const string FxCollapse = "crunchCollapse";
+        const string FxDischarge = "crunchDischarge";
         [KSPField(isPersistant = false)] public string variantSwitchID = "meshSwitch";
         [KSPField(isPersistant = false)] public double minSpeedC = 0.0;
         [KSPField(isPersistant = false)] public double maxSpeedC = 0.0;
@@ -31,6 +32,7 @@ namespace CrunchDrives
         [KSPField(isPersistant = false)] public double captureSpeedFraction = 0.0;
         [KSPField(isPersistant = false)] public double captureSafeAltitude = 0.0;
         [KSPField(isPersistant = false)] public bool tubeFitWidest = false;
+        public bool ShearsOversize { get { return !tubeFitWidest; } }
         public DriveStats Stats
         {
             get
@@ -557,6 +559,7 @@ namespace CrunchDrives
             }
             UpdateFieldCue(field, speedC);
             if (lastPhase == CrunchPhase.Spooling && phase == CrunchPhase.Ready) OneShot(FxReady);
+            if ((lastPhase == CrunchPhase.Paused || lastPhase == CrunchPhase.Ready) && phase == CrunchPhase.Idle) OneShot(FxDischarge);
         }
         void UpdateFieldCue(bool field, double speedC)
         {

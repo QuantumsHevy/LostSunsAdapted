@@ -103,6 +103,9 @@ namespace CrunchDrives
         double turnSettled;
         readonly System.Collections.Generic.List<CelestialBody> departingZones = new System.Collections.Generic.List<CelestialBody>();
         readonly TurnController turnCtl = new TurnController();
+        readonly CrunchShear shear = new CrunchShear();
+        readonly System.Collections.Generic.List<Part> shearList = new System.Collections.Generic.List<Part>();
+        readonly System.Collections.Generic.List<Vessel> bystanders = new System.Collections.Generic.List<Vessel>();
         bool turnFallback;
         double lastUt = -1.0;
         bool turnSpooling;
@@ -377,8 +380,92 @@ namespace CrunchDrives
                     return true;
             return false;
         }
+        static bool RcsTranslating(Vessel v)
+        {
+            if (!v.ActionGroups[KSPActionGroup.RCS]) return false;
+            FlightCtrlState s = FlightInputHandler.state;
+            return Mathf.Abs(s.X) + Mathf.Abs(s.Y) + Mathf.Abs(s.Z) > 0.05f;
+        }
+        bool CheckShear(Vessel v, bool engaging)
+        {
+            shearList.Clear();
+            ModuleCrunchDrive m = ModuleCrunchDrive.PrimaryFor(v);
+            if (m == null || !m.ShearsOversize) return true;
+            if (!shear.Prepare(m.part, v)) return true;
+            if (shear.Find(shearList) == 0) return true;
+            string names = CrunchShear.Describe(shearList);
+            Debug.Log(CrunchText.LogShearFound(shearList.Count, shear.Limit, names));
+            if (CrunchSettings.RefuseWhenUnsafe)
+            {
+                shearList.Clear();
+                Refuse(CrunchText.RefuseOversize(names));
+                return false;
+            }
+            if (!engaging) Warn(CrunchText.WarnShear(names));
+            return true;
+        }
+        void ApplyShear()
+        {
+            if (shearList.Count == 0) return;
+            Post(CrunchText.MsgSheared(CrunchShear.Describe(shearList)));
+            CrunchShear.ShearAll(shearList);
+            shearList.Clear();
+            shear.Clear();
+        }
+        // The crunch moves the floating origin with the craft, which drags every other unpacked craft along.
+        // Craft on rails follow their own orbits instead, so they stay behind. This also covers sheared-off wreckage.
+        void PackBystanders(Vessel keep)
+        {
+            bystanders.Clear();
+            bystanders.AddRange(FlightGlobals.VesselsLoaded);
+            for (int i = 0; i < bystanders.Count; i++)
+            {
+                Vessel other = bystanders[i];
+                if (other == null || other == keep || other.packed || !other.loaded) continue;
+                if (other.isEVA && other.evaController != null && other.evaController.OnALadder) continue;
+                try
+                {
+                    other.GoOnRails();
+                    Debug.Log(CrunchText.LogBystanderPacked(other.vesselName));
+                }
+                catch (System.Exception e)
+                {
+                    Debug.Log(CrunchText.LogBystanderFailed(other.vesselName, e.Message));
+                }
+            }
+            bystanders.Clear();
+        }
+        bool CheckHazards(Vessel v, double dt)
+        {
+            if (CrunchMath.IsDenseAtmosphere(v.atmDensity, CrunchTuning.AtmosphereBlastDensity))
+            {
+                Detonate(v, CrunchText.StopAtmosphereBlast);
+                return false;
+            }
+            PackBystanders(v);
+            ModuleCrunchDrive m = ModuleCrunchDrive.PrimaryFor(v);
+            if (m == null || !m.ShearsOversize || m.part.vessel != v) return true;
+            if (shear.Stale(v) && !shear.Prepare(m.part, v)) return true;
+            if (!shear.Due((float)dt) || shear.Find(shearList) == 0) return true;
+            string names = CrunchShear.Describe(shearList);
+            Debug.Log(CrunchText.LogShearFound(shearList.Count, shear.Limit, names));
+            ApplyShear();
+            PackBystanders(v);
+            return true;
+        }
+        void Detonate(Vessel v, string reason)
+        {
+            ModuleCrunchDrive m = ModuleCrunchDrive.PrimaryFor(v);
+            Part ring = m != null ? m.part : null;
+            End(reason);
+            if (ring == null) return;
+            Debug.Log(CrunchText.LogDriveDetonated(ring.name));
+            ring.explosionPotential = Mathf.Max(ring.explosionPotential, (float)CrunchTuning.DriveBlastPotential);
+            ring.explode();
+        }
         static void LockOutEngines(Vessel v)
         {
+            if (!CrunchSettings.RefuseWhenUnsafe) return;
             v.ctrlState.mainThrottle = 0f;
             v.ctrlState.X = 0f;
             v.ctrlState.Y = 0f;
@@ -549,7 +636,8 @@ namespace CrunchDrives
         {
             plan = new CrunchPlan();
             if (!HasDrive(v)) { Refuse(CrunchText.RefuseNoDrive); return false; }
-            if (EnginesThrusting(v)) { Refuse(CrunchText.RefuseEnginesActive); return false; }
+            if (CrunchSettings.RefuseWhenUnsafe && EnginesThrusting(v)) { Refuse(CrunchText.RefuseEnginesActive); return false; }
+            if (!CheckShear(v, engaging)) return false;
             if (!CrunchSettings.AllowNearbyCraft && FlightGlobals.VesselsLoaded.Count > 1) { Refuse(CrunchText.RefuseOtherVessels); return false; }
             if (v.mainBody.atmosphere && v.altitude < v.mainBody.atmosphereDepth && !CrunchSettings.LooseStart)
             { Refuse(CrunchText.RefuseAtmosphere); return false; }
@@ -733,6 +821,8 @@ namespace CrunchDrives
             ResetWindow(v);
             NoteDepartingZones(v);
             phase = CrunchPhase.Crunching;
+            ApplyShear();
+            PackBystanders(v);
             Debug.Log(string.Format("[LSA] [CrunchDrives] Heading latched ({0:F4}, {1:F4}, {2:F4}) {3}{4}{5}",
                 latchedHeading.x, latchedHeading.y, latchedHeading.z, CrunchText.DirShort(crunchBackwards),
                 targetLocked ? " (target lock)" : "", twoLeg ? " (leg 1 of 2)" : ""));
@@ -1322,10 +1412,15 @@ namespace CrunchDrives
             if (!HasDrive(v)) { End(CrunchText.StopDriveLost); return; }
             double dt = TimeWarp.fixedDeltaTime;
             LockOutEngines(v);
-            if (EnginesThrusting(v))
+            if (EnginesThrusting(v) || (!CrunchSettings.RefuseWhenUnsafe && RcsTranslating(v)))
             {
                 engineThrustTime += dt;
-                if (engineThrustTime > CrunchTuning.EngineGraceSeconds) { End(CrunchText.StopEngineThrust); return; }
+                if (engineThrustTime > CrunchTuning.EngineGraceSeconds)
+                {
+                    if (CrunchSettings.RefuseWhenUnsafe) End(CrunchText.StopEngineThrust);
+                    else Detonate(v, CrunchText.StopEngineBlast);
+                    return;
+                }
             }
             else
             {
@@ -1369,6 +1464,7 @@ namespace CrunchDrives
             }
             if (!CrunchSettings.AllowNearbyCraft && FlightGlobals.VesselsLoaded.Count > 1) { End(CrunchText.StopOtherVessel); return; }
             if (turning) { TickTurn(v, dt); return; }
+            if (!CheckHazards(v, dt)) return;
             LockOutRotation(v);
             double ut = Planetarium.GetUniversalTime();
             double gameDt = dt;
@@ -1507,6 +1603,11 @@ namespace CrunchDrives
             FloatingOrigin.SetOutOfFrameOffset(target);
         }
         void Refuse(string reason) { Post(CrunchText.MsgRefused(reason)); }
+        static void Warn(string msg)
+        {
+            Debug.Log("[LSA] [CrunchDrives] " + msg);
+            ScreenMessages.PostScreenMessage(CrunchText.ScreenPrefix + msg, (float)CrunchTuning.WarningSeconds, ScreenMessageStyle.UPPER_CENTER);
+        }
         void End(string reason, bool arrived = false)
         {
             bool wasCrunching = phase == CrunchPhase.Crunching;
@@ -1514,6 +1615,8 @@ namespace CrunchDrives
             Vessel endedTarget = lockedTarget as Vessel;
             turnCtl.End();
             departingZones.Clear();
+            shear.Clear();
+            shearList.Clear();
             if (arrived) ReleaseWarp();
             bool sasOnBefore = sasChanged ? sasWasOn : (ended != null && ended.ActionGroups[KSPActionGroup.SAS]);
             bool sasTouched = sasChanged;

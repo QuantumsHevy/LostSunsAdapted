@@ -28,6 +28,7 @@ namespace CrunchDrives
         public static double DropoutMultiplier = CrunchTuning.DefaultDropoutMultiplier;
         public static bool LooseStart = CrunchTuning.DefaultLooseStart;
         public static bool IgnoreDropout = CrunchTuning.DefaultIgnoreDropout;
+        public static bool RefuseWhenUnsafe = CrunchTuning.DefaultRefuseWhenUnsafe;
         public static double MaxZoneAcceleration = CrunchTuning.DefaultMaxZoneAcceleration;
         static readonly Dictionary<string, BodyZone> bodyZones = new Dictionary<string, BodyZone>(StringComparer.OrdinalIgnoreCase);
         static readonly HashSet<string> tubeIgnored = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -55,6 +56,7 @@ namespace CrunchDrives
             DropoutMultiplier = CrunchTuning.DefaultDropoutMultiplier;
             LooseStart = CrunchTuning.DefaultLooseStart;
             IgnoreDropout = CrunchTuning.DefaultIgnoreDropout;
+            RefuseWhenUnsafe = CrunchTuning.DefaultRefuseWhenUnsafe;
             MaxZoneAcceleration = CrunchTuning.DefaultMaxZoneAcceleration;
             bodyZones.Clear();
             tubeIgnored.Clear();
@@ -72,6 +74,7 @@ namespace CrunchDrives
             ReadBool(node, "useTurnController", ref UseTurnController);
             ReadBool(node, "looseStartConditions", ref LooseStart);
             ReadBool(node, "ignoreDropoutSpheres", ref IgnoreDropout);
+            ReadBool(node, "refuseWhenUnsafe", ref RefuseWhenUnsafe);
             double multiplier = DropoutMultiplier;
             ReadDouble(node, "dropoutSphereMultiplier", ref multiplier);
             if (multiplier > 0.0) DropoutMultiplier = multiplier;
@@ -79,6 +82,7 @@ namespace CrunchDrives
             ReadIgnoredParts(node);
             ReadNonNegative(node, "maxZoneAcceleration", ref MaxZoneAcceleration);
             UnityEngine.Debug.Log(CrunchText.LogSettingsLoaded(AllowWarp, AllowNearbyCraft, UseTurnController, DropoutMultiplier, LooseStart, IgnoreDropout));
+            UnityEngine.Debug.Log(CrunchText.LogSettingsSafety(RefuseWhenUnsafe));
             UnityEngine.Debug.Log(CrunchText.LogSettingsTubeIgnored(string.Join(", ", new List<string>(tubeIgnored).ToArray())));
             ReadBodyZones();
         }
