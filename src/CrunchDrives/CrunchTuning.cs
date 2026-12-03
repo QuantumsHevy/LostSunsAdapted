@@ -39,15 +39,15 @@ namespace CrunchDrives
         public const double TubeFullBrightnessC = 1.0;
         public const double TubeMinBrightness = 0.0025;
         public const double TubeFadeOutSeconds = 1.375;
-        public const double TubeFitMaxFactor = 1.75;        // Maximum tube length multiplier for off-axis parts.
+        public const double TubeFitMaxFactor = 3.75;        // Maximum tube length multiplier for off-axis parts.
         public const double TubeLightIntensity = 2.5;
         public const double TubeLightRangeFactor = 1.25;
         public const double TubeStretchAmount = 0.025;
         public const double TubeFlickerHz = 32.0;
-        public const double TubeFlickerAmount = 0.25;       // 0 = no flicker, 1 = complete flicker
+        public const double TubeFlickerAmount = 0.375;      // 0 = no flicker, 1 = complete flicker
         public const int TubeHaloShells = 8;                // Number of bloom shells.
         public const double TubeHaloSpread = 0.5;           // Bloom spread multiplier from tube radius.
-        public const double TubeHaloStrength = 0.125;       // Bloom opacity from 0 to 1.
+        public const double TubeHaloStrength = 0.25;        // Bloom opacity from 0 to 1.
         public const double TubeHaloFalloff = 0.5;          // Bloom falloff relative to width.
         // Flash
         public const double FlashRiseSeconds = 0.125;
@@ -99,9 +99,9 @@ namespace CrunchDrives
         public const bool DefaultIgnoreDropout = false;
         public static readonly string[] DefaultTubeIgnoredParts = { "sspx-expandable-centrifuge-5-1" };
         // Player Controls
-        public static TravelMode Mode = TravelMode.OneLeg;
-        public static bool ManualSetSpeed = false;
-        public static bool ManualSetTime = true;
+        public static TravelMode Mode = TravelMode.TwoLeg;
+        public static bool ManualSetSpeed = true;
+        public static bool ManualSetTime = false;
         public static double ManualSpeedC = 25.0;
         public static double CrunchSeconds = 45.0;
         public static double PlayerDropoutAltitude = 0.0;
