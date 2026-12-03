@@ -316,6 +316,10 @@ namespace CrunchDrives
         {
             return string.Format("[LSA] [CrunchDrives] FX widest renderer: {0} vertices; {1} beyond 95% of radius, {2} beyond 75%", total, outer, mid);
         }
+        public static string LogTubeMode(bool widest)
+        {
+            return widest ? "[LSA] [CrunchDrives] FX width taken from the widest part of the craft" : "[LSA] [CrunchDrives] FX width taken from the drive part only";
+        }
         public static string LogTubeIgnored(string parts)
         {
             return "[LSA] [CrunchDrives] FX width skipped for ignored part(s): " + parts + " (still counted for length)";

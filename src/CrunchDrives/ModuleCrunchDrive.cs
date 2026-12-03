@@ -30,6 +30,7 @@ namespace CrunchDrives
         [KSPField(isPersistant = false)] public double minCrunchSeconds = 0.0;
         [KSPField(isPersistant = false)] public double captureSpeedFraction = 0.0;
         [KSPField(isPersistant = false)] public double captureSafeAltitude = 0.0;
+        [KSPField(isPersistant = false)] public bool tubeFitWidest = false;
         public DriveStats Stats
         {
             get
@@ -475,7 +476,7 @@ namespace CrunchDrives
         void UpdateTube(bool spooling, bool field, double speedC)
         {
             if (tube == null) return;
-            if (spooling && !tubeWasSpooling && (!CrunchController.IsTurning || !tube.IsBuilt)) tube.Measure(part, vessel);
+            if (spooling && !tubeWasSpooling && (!CrunchController.IsTurning || !tube.IsBuilt)) tube.Measure(part, vessel, tubeFitWidest);
             tubeWasSpooling = spooling;
             if (field) tubeIntensity = (float)CrunchMath.TubeBrightness(speedC, CrunchTuning.TubeFullBrightnessC, CrunchTuning.TubeMinBrightness);
             tube.Tick(Time.deltaTime, field, tubeIntensity);

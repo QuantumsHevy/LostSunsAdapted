@@ -38,6 +38,7 @@ namespace CrunchDrives
         readonly List<ScanCorner> scan = new List<ScanCorner>();
         readonly List<string> scanParts = new List<string>();
         readonly List<string> scanIgnored = new List<string>();
+        bool scanWidestMode;
         float scanWidestRadius, scanMaxAlong, scanMinAlong, scanBoundRadius;
         string scanWidestPart = "";
         string scanWidestSource = "";
@@ -178,9 +179,10 @@ namespace CrunchDrives
         {
             if (f != null && f.sharedMesh != null) Object.Destroy(f.sharedMesh);
         }
-        public void Measure(Part drive, Vessel vessel)
+        public void Measure(Part drive, Vessel vessel, bool fitWidest)
         {
             if (root == null || drive == null || vessel == null) return;
+            scanWidestMode = fitWidest;
             Scan(drive, vessel);
             Rebuild();
         }
@@ -207,6 +209,7 @@ namespace CrunchDrives
                 scanParts.Add(vessel.parts[p].name);
                 bool ignoreWidth = CrunchSettings.IsTubeIgnored(vessel.parts[p].name);
                 if (ignoreWidth) scanIgnored.Add(vessel.parts[p].name);
+                if (!scanWidestMode && vessel.parts[p] != drive) ignoreWidth = true;
                 foreach (Renderer r in MeshRenderers(vessel.parts[p]))
                 {
                     if (!Usable(r)) continue;
@@ -302,6 +305,7 @@ namespace CrunchDrives
             Debug.Log(CrunchText.LogTubeMeasured(radius, forward, backward, craftLength));
             Debug.Log(CrunchText.LogTubeWidest(scanWidestPart, scanWidestSource, scanWidestRadius));
             if (scanWidestTotal > 0) Debug.Log(CrunchText.LogTubeWidestVertices(scanWidestTotal, scanWidestOuter, scanWidestMid));
+            Debug.Log(CrunchText.LogTubeMode(scanWidestMode));
             if (scanIgnored.Count > 0) Debug.Log(CrunchText.LogTubeIgnored(string.Join(", ", scanIgnored.ToArray())));
             if (poking > 0) Debug.Log(CrunchText.LogTubePoking(poking));
             Debug.Log(CrunchText.LogTubeSources(scanRenderers, scanParts.Count, forwardPart, forwardAlong, forwardRadial, backwardPart, backwardAlong, backwardRadial));
