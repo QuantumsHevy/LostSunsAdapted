@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using UnityEngine;
 namespace HighPowerReactors
 {
     public class ModuleHighPowerReactor : ModuleResourceConverter
@@ -13,11 +14,14 @@ namespace HighPowerReactors
         [KSPField(isPersistant = false)] public double startupChargeMinSeconds = 0.0;
         [KSPField(isPersistant = false)] public double wasteHeatKw = 0.0;
         [KSPField(isPersistant = false)] public double outletTemperatureK = 0.0;
+        [KSPField(isPersistant = false)] public string runningEffect = "reactorRunning";
         readonly ReactorGlow glow = new ReactorGlow();
+        float effectSent = -1f;
         public override void OnStart(StartState state)
         {
             base.OnStart(state);
             glow.Reset();
+            effectSent = -1f;
         }
         void OnDestroy()
         {
@@ -82,7 +86,20 @@ namespace HighPowerReactors
         public override void OnUpdate()
         {
             base.OnUpdate();
-            if (HighLogic.LoadedSceneIsFlight) glow.Update(part, IsActivated, glowRiseSeconds, glowFallSeconds);
+            if (HighLogic.LoadedSceneIsFlight) Tick(IsActivated);
+        }
+        void LateUpdate()
+        {
+            if (HighLogic.LoadedSceneIsEditor) Tick(IsActivated);
+        }
+        void Tick(bool on)
+        {
+            glow.Update(part, on, glowRiseSeconds, glowFallSeconds);
+            if (!HighLogic.LoadedSceneIsFlight || string.IsNullOrEmpty(runningEffect)) return;
+            float level = glow.Level;
+            if (Mathf.Abs(level - effectSent) < 0.002f && !(level == 0f && effectSent != 0f)) return;
+            effectSent = level;
+            part.Effect(runningEffect, level);
         }
     }
 }

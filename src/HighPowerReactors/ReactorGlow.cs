@@ -14,13 +14,14 @@ namespace HighPowerReactors
             Release();
             collected = false;
         }
+        public float Level { get { return level; } }
         public void Update(Part part, bool on, float riseSeconds, float fallSeconds)
         {
-            if (!collected) Collect(part);
-            if (materials.Count == 0) return;
             float target = on ? 1f : 0f;
             float seconds = target > level ? riseSeconds : fallSeconds;
             level = seconds > 0f ? Mathf.MoveTowards(level, target, Time.deltaTime / seconds) : target;
+            if (!collected) Collect(part);
+            if (materials.Count == 0) return;
             if (Mathf.Abs(level - sent) < 0.002f && !(level == 0f && sent != 0f) && !(level == 1f && sent != 1f)) return;
             sent = level;
             Color emissive = new Color(level, level, level, level);
