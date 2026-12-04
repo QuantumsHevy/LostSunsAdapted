@@ -8,7 +8,7 @@ namespace CrunchDrives
         const int CornerCount = 8;
         const int MaxMeshVertices = 60000;
         const float EndMargin = 1f;
-        const int MaxRefineVertices = 65000;
+        internal const int MaxRefineVertices = 65000;
         struct ScanCorner
         {
             public float along;

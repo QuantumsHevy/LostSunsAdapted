@@ -255,37 +255,37 @@ namespace CrunchDrives
         public static string StopNearVessel(string vessel) { return "The crunch ended near " + vessel + "."; }
         public static string StopDropout(string body) { return "The crunch ended near " + body + "."; }
         // Debug Logs
-        public const string LogBootstrapPassed = "[LSA] [CrunchDrives] Bootstrap passed";
+        public const string LogBootstrapPassed = "[LSA][CrunchDrives] Bootstrap passed";
         public static string LogFlightSceneEntered(string vessel)
         {
-            return string.Format("[LSA] [CrunchDrives] {0} entered the flight scene", vessel);
+            return string.Format("[LSA][CrunchDrives] {0} entered the flight scene", vessel);
         }
-        public const string LogSettingsMissing = "[LSA] [CrunchDrives] Settings.cfg not found, using defaults";
+        public const string LogSettingsMissing = "[LSA][CrunchDrives] Settings.cfg not found, using defaults";
         public static string LogSettingsBadValue(string key, string value)
         {
-            return string.Format("[LSA] [CrunchDrives] Settings.cfg: unusable value '{1}' for {0}, using the default", key, value);
+            return string.Format("[LSA][CrunchDrives] Settings.cfg: unusable value '{1}' for {0}, using the default", key, value);
         }
         public static string LogSettingsLoaded(bool warp, bool nearby, bool controller, double multiplier, bool loose, bool ignore)
         {
-            return string.Format("[LSA] [CrunchDrives] Settings.cfg: time warp {0}, nearby craft {1}, turn controller {2}, dropout multiplier {3:G4}, loose start {4}, ignore dropout spheres {5}", warp, nearby, controller, multiplier, loose, ignore);
+            return string.Format("[LSA][CrunchDrives] Settings.cfg: time warp {0}, nearby craft {1}, turn controller {2}, dropout multiplier {3:G4}, loose start {4}, ignore dropout spheres {5}", warp, nearby, controller, multiplier, loose, ignore);
         }
         public static string LogSettingsSafety(bool refuse)
         {
-            return string.Format("[LSA] [CrunchDrives] Settings.cfg: unsafe starts are {0}", refuse ? "refused (refuseWhenUnsafe = true)" : "allowed (refuseWhenUnsafe = false)");
+            return string.Format("[LSA][CrunchDrives] Settings.cfg: unsafe starts are {0}", refuse ? "refused (refuseWhenUnsafe = true)" : "allowed (refuseWhenUnsafe = false)");
         }
         public static string LogSettingsTubeIgnored(string parts)
         {
-            return string.Format("[LSA] [CrunchDrives] Settings.cfg: FX width ignores part(s): {0}", parts.Length > 0 ? parts : "(none)");
+            return string.Format("[LSA][CrunchDrives] Settings.cfg: FX width ignores part(s): {0}", parts.Length > 0 ? parts : "(none)");
         }
         public static string LogSettingsZones(double maxAcceleration, int bodies)
         {
-            return string.Format("[LSA] [CrunchDrives] Settings.cfg: dropout zone gravity limit {0}, {1} body zone node(s)",
+            return string.Format("[LSA][CrunchDrives] Settings.cfg: dropout zone gravity limit {0}, {1} body zone node(s)",
                 maxAcceleration > 0.0 ? string.Format("{0:G4} m/s^2", maxAcceleration) : "off", bodies);
         }
-        public const string LogBodyZoneNoName = "[LSA] [CrunchDrives] LSA_CRUNCHDRIVES_BODY ignored: it has no name";
+        public const string LogBodyZoneNoName = "[LSA][CrunchDrives] LSA_CRUNCHDRIVES_BODY ignored: it has no name";
         public static string LogBodyZone(string body, double radii, double radius, double maxAcceleration)
         {
-            return string.Format("[LSA] [CrunchDrives] Body zone for {0}: radius multiplier {1}, fixed radius {2}, gravity limit {3}",
+            return string.Format("[LSA][CrunchDrives] Body zone for {0}: radius multiplier {1}, fixed radius {2}, gravity limit {3}",
                 body,
                 radii > 0.0 ? string.Format("{0:G4}", radii) : "unset",
                 radius > 0.0 ? CrunchMath.FormatScaled(radius, "m") : "unset",
@@ -296,62 +296,66 @@ namespace CrunchDrives
         public const string ZoneReasonFixed = "fixed radius";
         public static string LogZoneRaised(string body, double fromRadius, double toRadius, double gravityAtOldEdge, string reason)
         {
-            return string.Format("[LSA] [CrunchDrives] Dropout zone of {0} raised from {1} to {2} ({3}; gravity at the old edge {4:G3} m/s^2)",
+            return string.Format("[LSA][CrunchDrives] Dropout zone of {0} raised from {1} to {2} ({3}; gravity at the old edge {4:G3} m/s^2)",
                 body, CrunchMath.FormatScaled(fromRadius, "m"), CrunchMath.FormatScaled(toRadius, "m"), reason, gravityAtOldEdge);
         }
-        public const string LogSpheresIgnored = "[LSA] [CrunchDrives] Dropout spheres ignored for this crunch (PLAYER ASSUMES RISK OF PHYSICS INSTABILITY)";
-        public const string LogNoGlowMaterial = "[LSA] [CrunchDrives] No emissives found on part";
+        public const string LogSpheresIgnored = "[LSA][CrunchDrives] Dropout spheres ignored for this crunch (PLAYER ASSUMES RISK OF PHYSICS INSTABILITY)";
+        public const string LogNoGlowMaterial = "[LSA][CrunchDrives] No emissives found on part";
         public static string LogGlowMaterials(int materials, int renderers)
         {
-            return string.Format("[LSA] [CrunchDrives] {0} material(s) of {1} included renderer(s) found on part", materials, renderers);
+            return string.Format("[LSA][CrunchDrives] {0} material(s) of {1} included renderer(s) found on part", materials, renderers);
         }
-        public const string LogNoTubeShader = "[LSA] [CrunchDrives] No particle shader found";
-        public const string LogTubeAdditive = "[LSA] [CrunchDrives] Additive shader found";
+        public const string LogNoTubeShader = "[LSA][CrunchDrives] No particle shader found";
+        public const string LogTubeAdditive = "[LSA][CrunchDrives] Additive shader found";
         public static string LogTubeMeasured(double radius, double forward, double backward, double craftLength)
         {
-            return string.Format("[LSA] [CrunchDrives] FX measured: radius {0:F1} m, fore length {1:F1} m, aft length {2:F1} m, total craft length {3:F1} m", radius, forward, backward, craftLength);
+            return string.Format("[LSA][CrunchDrives] FX measured: radius {0:F1} m, fore length {1:F1} m, aft length {2:F1} m, total craft length {3:F1} m", radius, forward, backward, craftLength);
         }
         public static string LogTubeSources(int renderers, int parts, string forwardPart, double forwardAlong, double forwardRadial,
                                             string backwardPart, double backwardAlong, double backwardRadial)
         {
-            return string.Format("[LSA] [CrunchDrives] FX measured from {0} mesh renderers on {1} parts; FWD end set by {2} ({3:F1} m along, {4:F1} m from axis). BWD end set by {5} ({6:F1} m along, {7:F1} m from axis)",
+            return string.Format("[LSA][CrunchDrives] FX measured from {0} mesh renderers on {1} parts; FWD end set by {2} ({3:F1} m along, {4:F1} m from axis). BWD end set by {5} ({6:F1} m along, {7:F1} m from axis)",
                 renderers, parts, forwardPart, forwardAlong, forwardRadial, backwardPart, backwardAlong, backwardRadial);
         }
         public static string LogTubeWidest(string part, string source, double radial)
         {
-            return string.Format("[LSA] [CrunchDrives] FX radius set by {0} ({1}, {2:F1} m from axis)", part, source, radial);
+            return string.Format("[LSA][CrunchDrives] FX radius set by {0} ({1}, {2:F1} m from axis)", part, source, radial);
         }
         public static string LogTubeWidestVertices(int total, int outer, int mid)
         {
-            return string.Format("[LSA] [CrunchDrives] FX widest renderer: {0} vertices; {1} beyond 95% of radius, {2} beyond 75%", total, outer, mid);
+            return string.Format("[LSA][CrunchDrives] FX widest renderer: {0} vertices; {1} beyond 95% of radius, {2} beyond 75%", total, outer, mid);
         }
         public static string LogTubeMode(bool widest)
         {
-            return widest ? "[LSA] [CrunchDrives] FX width taken from the widest part of the craft" : "[LSA] [CrunchDrives] FX width taken from the drive part only";
+            return widest ? "[LSA][CrunchDrives] FX width taken from the widest part of the craft" : "[LSA][CrunchDrives] FX width taken from the drive part only";
         }
         public static string LogTubeIgnored(string parts)
         {
-            return "[LSA] [CrunchDrives] FX width skipped for ignored part(s): " + parts + " (still counted for length)";
+            return "[LSA][CrunchDrives] FX width skipped for ignored part(s): " + parts + " (still counted for length)";
         }
         public static string LogShearFound(int count, double limit, string parts)
         {
-            return string.Format("[LSA] [CrunchDrives] {0} part(s) reach past the crunch ring limit of {1:F2} m: {2}", count, limit, parts);
+            return string.Format("[LSA][CrunchDrives] {0} part(s) reach past the crunch ring limit of {1:F2} m: {2}", count, limit, parts);
+        }
+        public static string LogShearDetail(string part, string renderer, float radial, float box, float along, float limit, string how)
+        {
+            return string.Format("[LSA][CrunchDrives] {0}: renderer {1} reaches {2:F2} m from the axis ({3}, box {4:F2} m, {5:F2} m along) against the limit of {6:F2} m", part, renderer, radial, how, box, along, limit);
         }
         public static string LogBystanderPacked(string vessel)
         {
-            return "[LSA] [CrunchDrives] Put on rails: " + vessel;
+            return "[LSA][CrunchDrives] Put on rails: " + vessel;
         }
         public static string LogBystanderFailed(string vessel, string error)
         {
-            return "[LSA] [CrunchDrives] Could not leave " + vessel + " behind: " + error;
+            return "[LSA][CrunchDrives] Could not leave " + vessel + " behind: " + error;
         }
         public static string LogDriveDetonated(string part)
         {
-            return "[LSA] [CrunchDrives] Detonating crunch drive(s) " + part;
+            return "[LSA][CrunchDrives] Detonating crunch drive(s) " + part;
         }
         public static string LogTubePoking(int corners)
         {
-            return "[LSA] [CrunchDrives] " + corners + " corners of this craft are wider than FX";
+            return "[LSA][CrunchDrives] " + corners + " corners of this craft are wider than FX";
         }
     }
 }
