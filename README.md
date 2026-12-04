@@ -1,6 +1,6 @@
 # Lost Suns Adapted
 
-A Kerbal Space Program parts mod that attempts to add a working crunch drive and related parts from Staladus' *Lost Suns*.
+A Kerbal Space Program mod suite that attempts to add a working crunch drive and supplemental technologies from Staladus' *Lost Suns*.
 
 ## Dependencies
 
@@ -17,7 +17,6 @@ Patches that add compatibility with these mods are included with installation.
 - [Community Tech Tree](https://github.com/post-kerbin-mining-corporation/CommunityTechTree)
 - [Community Category Kit](https://github.com/UmbraSpaceIndustries/CommunityCategoryKit)
 - [VABOrganizer](https://github.com/KSPModStewards/VABOrganizer)
-- [Tweakscale](https://github.com/TweakScale/TweakScale/)
 
 ## Installation
 
