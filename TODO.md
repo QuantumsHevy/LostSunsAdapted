@@ -2,15 +2,16 @@
 
 ## Meta
 
-- Improve comments in [settings.cfg](./GameData/LostSunsAdapted/CrunchDrives/Settings.cfg)
+- Add heat generation to the crunch drive mechanic
 
 ## Parts
 
 - Add more sizes of fusion reactor
   - 2.5m tokomak standalone
-  - 3.75m inertial confinement
   - 3.75m tokomak standlalone
+  - 3.75m inertial confinement
 - Add more sizes of fusion fuel tank
+  - 1.25m radial long
   - 3.75m short
   - 3.75m single
   - 3.75m long
