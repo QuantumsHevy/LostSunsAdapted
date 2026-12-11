@@ -9,19 +9,22 @@ public class ReactorMathTests
     public void Plain_numbers_have_no_separators(double value, string expected)
         => Assert.Equal(expected, ReactorMath.FormatNumber(value));
     [Theory]
-    [InlineData(500000.0, "500 kW")]
-    [InlineData(8250000.0, "8.25 MW")]
-    [InlineData(11000000.0, "11 MW")]
-    [InlineData(999.0, "999 W")]
-    [InlineData(2.5e9, "2.5 GW")]
-    public void Power_switches_to_bigger_units(double watts, string expected)
-        => Assert.Equal(expected, ReactorMath.FormatScaled(watts, "W"));
+    [InlineData(500.0, "500 kW")]
+    [InlineData(8250.0, "8250 kW")]
+    [InlineData(11000.0, "11000 kW")]
+    [InlineData(0.5, "0.5 kW")]
+    public void Power_always_stays_in_kilowatts(double kilowatts, string expected)
+        => Assert.Equal(expected, ReactorMath.FormatKilowatts(kilowatts));
+    [Theory]
+    [InlineData(3.0E-06, "0.00000")]
+    [InlineData(1.2E-05, "0.00001")]
+    [InlineData(0.5, "0.50000")]
+    [InlineData(2.0, "2.00000")]
+    public void Rates_use_five_decimal_places(double perSecond, string expected)
+        => Assert.Equal(expected, ReactorMath.FormatRate(perSecond));
     [Theory]
     [InlineData(8000.0, "8000 EC")]
     [InlineData(9000000.0, "9 MEC")]
     public void Charge_scales_only_from_a_million(double ec, string expected)
         => Assert.Equal(expected, ReactorMath.FormatScaled(ec, "EC", 1e6));
-    [Fact]
-    public void Kilowatts_are_converted_to_watts_first()
-        => Assert.Equal("8.25 MW", ReactorMath.FormatScaled(8250.0 * 1000.0, "W"));
 }

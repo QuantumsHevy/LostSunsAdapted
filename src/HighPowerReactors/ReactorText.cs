@@ -17,12 +17,12 @@ namespace HighPowerReactors
         {
             return string.Format(BlankLine + "<b>Charge Required: </b>{0}\n<b>Minimum Time to Charge: </b>{1} s", ReactorMath.FormatScaled(ec, "EC", 1e6), ReactorMath.FormatNumber(seconds));
         }
-        public static string InfoWasteHeat(double kilowatts) { return "\n- <b>Waste Heat: </b>" + ReactorMath.FormatScaled(kilowatts * 1000.0, "W"); }
+        public static string InfoWasteHeat(double kilowatts) { return "\n- <b>Waste Heat: </b>" + ReactorMath.FormatKilowatts(kilowatts); }
         public static string InfoOutletTemperature(double kelvin) { return "\n- <b>Outlet Temperature: </b>" + ReactorMath.FormatNumber(kelvin) + " K"; }
-        public static string InfoPower(double kilowatts) { return "\n- <b>Power Generated: </b>" + ReactorMath.FormatScaled(kilowatts * 1000.0, "W"); }
+        public static string InfoPower(double kilowatts) { return "\n- <b>Power Generated: </b>" + ReactorMath.FormatKilowatts(kilowatts); }
         public const string InfoInputs = "\n- <b>Inputs:</b>";
         public const string InfoOutputs = "\n- <b>Outputs:</b>";
-        public static string InfoResource(string name, double perSecond) { return string.Format("\n-- {0}: {1} u/s", name, perSecond.ToString("0.##########")); }
+        public static string InfoResource(string name, double perSecond) { return string.Format("\n-- {0}: {1} u/s", name, ReactorMath.FormatRate(perSecond)); }
         // Debug Logs
         public const string LogBootstrapPassed = "[LSA][HighPowerReactors] Bootstrap passed";
         public const string LogNoGlowMaterial = "[LSA][HighPowerReactors] No emissives found on part";

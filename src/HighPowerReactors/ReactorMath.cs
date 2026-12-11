@@ -8,6 +8,14 @@ namespace HighPowerReactors
         {
             return value.ToString("0.##", CultureInfo.InvariantCulture);
         }
+        public static string FormatKilowatts(double kilowatts)
+        {
+            return FormatNumber(kilowatts) + " kW";
+        }
+        public static string FormatRate(double perSecond)
+        {
+            return perSecond.ToString("0.00000", CultureInfo.InvariantCulture);
+        }
         public static string FormatScaled(double value, string unit, double scaleFrom = 1000.0)
         {
             string[] prefixes = { "", "k", "M", "G", "T" };
