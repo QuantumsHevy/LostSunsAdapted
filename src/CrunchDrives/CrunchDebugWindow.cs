@@ -6,6 +6,7 @@ namespace CrunchDrives
     {
         const KeyCode ToggleKey = KeyCode.Backslash;
         bool show;
+        bool showPrimary = true;
         bool showEngage;
         bool showCancel;
         Rect rect = new Rect(50, 50, 460, 0);
@@ -30,6 +31,7 @@ namespace CrunchDrives
             if (Event.current.type == EventType.Layout)
             {
                 CrunchPhase layoutPhase = CrunchController.CurrentPhase;
+                showPrimary = layoutPhase != CrunchPhase.Discharging;
                 showEngage = layoutPhase == CrunchPhase.Paused;
                 showCancel = layoutPhase == CrunchPhase.Paused || layoutPhase == CrunchPhase.Ready;
             }
@@ -37,7 +39,7 @@ namespace CrunchDrives
             if (!string.IsNullOrEmpty(CrunchController.TargetLine))
                 GUILayout.Label(CrunchController.TargetLine, wrapLabel);
             CrunchPhase phase = CrunchController.CurrentPhase;
-            if (GUILayout.Button(CrunchText.PrimaryButton(phase, CrunchTuning.Backwards, CrunchController.IsTurning)))
+            if (showPrimary && GUILayout.Button(CrunchText.PrimaryButton(phase, CrunchTuning.Backwards, CrunchController.IsTurning)))
                 CrunchController.PrimaryAction();
             if (showEngage)
             {

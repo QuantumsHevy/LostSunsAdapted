@@ -882,4 +882,61 @@ public class CrunchMathTests
         Assert.False(CrunchMath.IsDenseAtmosphere(0.0, 0.05));
         Assert.False(CrunchMath.IsDenseAtmosphere(50.0, 0.0));
     }
+    [Fact]
+    public void Spool_heat_is_a_clamped_fraction_of_the_energy_drawn()
+    {
+        Assert.Equal(250.0, CrunchMath.SpoolHeat(1000.0, 0.25), 6);
+        Assert.Equal(0.0, CrunchMath.SpoolHeat(-5.0, 0.25), 6);
+        Assert.Equal(1000.0, CrunchMath.SpoolHeat(1000.0, 4.0), 6);
+        Assert.Equal(0.0, CrunchMath.SpoolHeat(1000.0, -1.0), 6);
+    }
+    [Fact]
+    public void Stored_energy_is_what_remains_after_heat_and_never_negative()
+    {
+        Assert.Equal(750.0, CrunchMath.StoredEnergy(1000.0, 250.0), 6);
+        Assert.Equal(0.0, CrunchMath.StoredEnergy(100.0, 250.0), 6);
+    }
+    [Fact]
+    public void Discharge_duration_scales_with_stored_energy()
+    {
+        Assert.Equal(10.0, CrunchMath.DischargeSeconds(200000.0, 20000.0), 6);
+        Assert.True(CrunchMath.DischargeSeconds(400000.0, 20000.0) > CrunchMath.DischargeSeconds(200000.0, 20000.0));
+        Assert.Equal(0.0, CrunchMath.DischargeSeconds(1000.0, 0.0), 6);
+    }
+    [Fact]
+    public void Discharge_steps_never_exceed_what_is_left()
+    {
+        Assert.Equal(500.0, CrunchMath.DischargeStep(10000.0, 1000.0, 0.5), 6);
+        Assert.Equal(30.0, CrunchMath.DischargeStep(30.0, 1000.0, 0.5), 6);
+        Assert.Equal(0.0, CrunchMath.DischargeStep(-1.0, 1000.0, 0.5), 6);
+    }
+    [Fact]
+    public void Spool_and_discharge_heat_together_equal_the_energy_drawn()
+    {
+        double drawn = 987654.0, heat = CrunchMath.SpoolHeat(drawn, 0.25);
+        double left = CrunchMath.StoredEnergy(drawn, heat), dumped = 0.0;
+        while (left > 0.0)
+        {
+            double step = CrunchMath.DischargeStep(left, 20000.0, 0.02);
+            dumped += step;
+            left -= step;
+        }
+        Assert.Equal(drawn, heat + dumped, 3);
+    }
+    [Fact]
+    public void Temperature_fraction_is_relative_to_the_limit()
+    {
+        Assert.Equal(0.5, CrunchMath.TemperatureFraction(1000.0, 2000.0), 6);
+        Assert.Equal(0.0, CrunchMath.TemperatureFraction(1000.0, 0.0), 6);
+        Assert.Equal(0.0, CrunchMath.TemperatureFraction(-5.0, 2000.0), 6);
+    }
+    [Fact]
+    public void Heat_hold_latches_until_the_release_fraction()
+    {
+        Assert.False(CrunchMath.HeatHold(false, 0.89, 0.9, 0.75));
+        Assert.True(CrunchMath.HeatHold(false, 0.9, 0.9, 0.75));
+        Assert.True(CrunchMath.HeatHold(true, 0.8, 0.9, 0.75));
+        Assert.False(CrunchMath.HeatHold(true, 0.75, 0.9, 0.75));
+        Assert.False(CrunchMath.HeatHold(false, 0.8, 0.9, 0.75));
+    }
 }

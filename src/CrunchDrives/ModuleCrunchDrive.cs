@@ -32,6 +32,11 @@ namespace CrunchDrives
         [KSPField(isPersistant = false)] public double captureSpeedFraction = 0.0;
         [KSPField(isPersistant = false)] public double captureSafeAltitude = 0.0;
         [KSPField(isPersistant = false)] public bool tubeFitWidest = false;
+        [KSPField(isPersistant = false)] public double spoolHeatFraction = 0.0;
+        [KSPField(isPersistant = false)] public double dischargeHeatKw = 0.0;
+        [KSPField(isPersistant = false)] public double heatOutletTemperatureK = 0.0;
+        [KSPField(isPersistant = false)] public double heatLimitK = 0.0;
+        [KSPField(isPersistant = false)] public string systemHeatModuleID = "crunchdrive";
         public bool ShearsOversize { get { return !tubeFitWidest; } }
         public DriveStats Stats
         {
@@ -55,6 +60,27 @@ namespace CrunchDrives
         public double SpoolRateMinEc { get { return spoolRateMinEc > 0.0 ? spoolRateMinEc : CrunchTuning.SpoolRateMinEc; } }
         public double SpoolRateMaxEc { get { return spoolRateMaxEc > 0.0 ? spoolRateMaxEc : CrunchTuning.SpoolRateMaxEc; } }
         public double SpoolRateStepEc { get { return spoolRateStepEc > 0.0 ? spoolRateStepEc : CrunchTuning.SpoolRateStepEc; } }
+        public double SpoolHeatFraction { get { return spoolHeatFraction > 0.0 ? spoolHeatFraction : CrunchTuning.SpoolHeatFraction; } }
+        public double DischargeHeatKw { get { return dischargeHeatKw > 0.0 ? dischargeHeatKw : CrunchTuning.DischargeHeatFactor * SpoolEcPerSecond; } }
+        public double HeatOutletTemperatureK { get { return heatOutletTemperatureK > 0.0 ? heatOutletTemperatureK : CrunchTuning.HeatOutletTemperatureK; } }
+        public double HeatLimitK { get { return heatLimitK > 0.0 ? heatLimitK : CrunchTuning.HeatLimitK; } }
+        public string SystemHeatModuleId { get { return string.IsNullOrEmpty(systemHeatModuleID) ? "crunchdrive" : systemHeatModuleID; } }
+        IDriveHeat heat;
+        public bool HasHeat { get { return heat != null && !(heat is NoHeat); } }
+        public string HeatName { get { return heat != null ? heat.Name : CrunchText.HeatBackendNone; } }
+        public double HeatFraction { get { return heat != null ? heat.Fraction : 0.0; } }
+        public void AddHeat(double kilojoules, double seconds)
+        {
+            if (heat != null) heat.Deposit(kilojoules, seconds);
+        }
+        public void ClearHeat()
+        {
+            if (heat != null) heat.Clear();
+        }
+        void FixedUpdate()
+        {
+            if (heat != null) heat.Tick();
+        }
         [KSPField(guiActive = true, guiActiveEditor = false, guiName = CrunchText.FieldStatus, groupName = MainGroup, groupDisplayName = CrunchText.GroupTitle)]
         public string statusLine = CrunchText.PhaseWord(CrunchPhase.Idle, false);
         [KSPField(guiActive = true, guiActiveEditor = false, guiName = CrunchText.FieldCoefficient, groupName = MainGroup, groupDisplayName = CrunchText.GroupTitle)]
@@ -236,6 +262,8 @@ namespace CrunchDrives
             {
                 tube = new CrunchTube();
                 tube.Attach(part);
+                heat = DriveHeat.Create(this);
+                Debug.Log(CrunchText.LogHeatBackend(heat.Name));
             }
         }
         void OnDestroy()
@@ -463,6 +491,7 @@ namespace CrunchDrives
             if (vessel == FlightGlobals.ActiveVessel)
             {
                 if (CrunchController.IsSpooling || phase == CrunchPhase.Paused) target = Mathf.Clamp01((float)CrunchController.SpoolFraction);
+                else if (phase == CrunchPhase.Discharging) target = Mathf.Clamp01((float)CrunchController.DischargeFraction);
                 else if (phase == CrunchPhase.Ready || (phase == CrunchPhase.Crunching && !CrunchController.IsTurning)) target = 1f;
             }
             if (target >= glow) glow = target;
@@ -559,7 +588,7 @@ namespace CrunchDrives
             }
             UpdateFieldCue(field, speedC);
             if (lastPhase == CrunchPhase.Spooling && phase == CrunchPhase.Ready) OneShot(FxReady);
-            if ((lastPhase == CrunchPhase.Paused || lastPhase == CrunchPhase.Ready) && phase == CrunchPhase.Idle) OneShot(FxDischarge);
+            if ((lastPhase == CrunchPhase.Paused || lastPhase == CrunchPhase.Ready) && (phase == CrunchPhase.Discharging || phase == CrunchPhase.Idle)) OneShot(FxDischarge);
         }
         void UpdateFieldCue(bool field, double speedC)
         {
@@ -642,7 +671,9 @@ namespace CrunchDrives
         {
             DriveStats st = Stats;
             double fullCharge = st.MaxSpoolSeconds * SpoolEcPerSecond;
-            return CrunchText.ModuleInfo + CrunchText.ModuleInfoStats(fullCharge, CrunchMath.MinChargeSeconds(fullCharge, SpoolRateMaxEc));
+            double spoolKw = SpoolRateMaxEc * SpoolHeatFraction;
+            return CrunchText.ModuleInfo + CrunchText.ModuleInfoStats(fullCharge, CrunchMath.MinChargeSeconds(fullCharge, SpoolRateMaxEc))
+                 + CrunchText.ModuleInfoThermal(spoolKw, DischargeHeatKw, HeatOutletTemperatureK, DriveHeat.SystemHeatInstalled());
         }
         public string GetModuleTitle()
         {

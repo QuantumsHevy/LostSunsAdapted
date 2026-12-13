@@ -62,6 +62,14 @@ namespace CrunchDrives
         public const double WarningSeconds = 8.0;               // On-screen time of unsafe-start warnings.
         public const double AtmosphereBlastDensity = 0.05;      // Atmospheric density (kg/m^3) above which the crunch field detonates the drive.
         public const double DriveBlastPotential = 5.0;          // Minimum explosion potential of a drive that detonates.
+        // Heat
+        public const double SpoolHeatFraction = 0.25;           // Fraction of spool EC drawn that becomes heat; the rest is stored in the blades.
+        public const double DischargeHeatFactor = 4.0;          // Discharge heat rate as a multiple of the spool EC rate (EC/s ~ kW).
+        public const double HeatHoldFraction = 0.9375;          // Fraction of the temperature limit that pauses a spool or discharge.
+        public const double HeatReleaseFraction = 0.875;        // Fraction of the temperature limit that permits resuming.
+        public const double HeatOutletTemperatureK = 1200.0;    // SystemHeat loop temperature the drive's heat is added at.
+        public const double HeatLimitK = 2000.0;                // Temperature at which an unprotected drive detonates.
+        public const double HeatLogSeconds = 5.0;
         // Targeting
         public const double TargetAlignToleranceDeg = 10.0;
         public const double TurnAlignToleranceDeg = 2.5;

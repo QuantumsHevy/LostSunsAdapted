@@ -2,7 +2,7 @@ using CrunchDrives.Core;
 using UnityEngine;
 namespace CrunchDrives
 {
-    public enum CrunchPhase { Idle, Spooling, Paused, Ready, Crunching }
+    public enum CrunchPhase { Idle, Spooling, Paused, Ready, Crunching, Discharging }
     [KSPAddon(KSPAddon.Startup.Flight, false)]
     public class CrunchController : MonoBehaviour
     {
@@ -35,6 +35,7 @@ namespace CrunchDrives
             }
         }
         public static bool IsPaused { get { return instance != null && instance.phase == CrunchPhase.Paused; } }
+        public static double DischargeFraction { get { return instance != null && instance.phase == CrunchPhase.Discharging && instance.dischargeTotal > 0.0 ? instance.dischargeLeft / instance.dischargeTotal : 0.0; } }
         public static double SpoolElapsed { get { return instance != null && IsSpooling ? instance.spoolElapsed - instance.spoolRunBase : 0.0; } }
         public static double SpoolSecondsPaid { get { return instance != null && (IsSpooling || IsPaused) ? instance.spoolSeconds : 0.0; } }
         public static double SpoolFraction { get { return instance != null && (IsSpooling || IsPaused) ? System.Math.Min(1.0, instance.spoolSeconds / instance.stats.GlowSpoolSeconds) : 0.0; } }
@@ -143,6 +144,14 @@ namespace CrunchDrives
         bool spoolFinished;
         double spoolDryTime;
         double spoolLastUt = -1.0;
+        double spoolHeat;
+        bool spoolHeld;
+        bool heatHeld;
+        double heatLogTimer;
+        double dischargeLeft;
+        double dischargeTotal;
+        double dischargeRate;
+        double dischargeLastUt = -1.0;
         static int ecId = -2;
         static float lastWarpLockPost = -10f;
         const float WarpLockPostGapSeconds = 2f;
@@ -201,6 +210,60 @@ namespace CrunchDrives
             ModuleCrunchDrive drive = ModuleCrunchDrive.PrimaryFor(v);
             return drive != null ? drive.SpoolDrawRate : CrunchTuning.SpoolEcPerSecond;
         }
+        static double HeatFractionOf(Vessel v)
+        {
+            ModuleCrunchDrive drive = ModuleCrunchDrive.PrimaryFor(v);
+            return drive != null ? drive.HeatFraction : 0.0;
+        }
+        static void AddHeat(Vessel v, double kilojoules, double seconds)
+        {
+            ModuleCrunchDrive drive = ModuleCrunchDrive.PrimaryFor(v);
+            if (drive != null) drive.AddHeat(kilojoules, seconds);
+        }
+        static void StopHeat(Vessel v)
+        {
+            ModuleCrunchDrive drive = ModuleCrunchDrive.PrimaryFor(v);
+            if (drive != null) drive.ClearHeat();
+        }
+        static double SpoolHeatFractionFor(Vessel v)
+        {
+            ModuleCrunchDrive drive = ModuleCrunchDrive.PrimaryFor(v);
+            return drive != null ? drive.SpoolHeatFraction : CrunchTuning.SpoolHeatFraction;
+        }
+        static bool HeatCool(Vessel v)
+        {
+            return !CrunchSettings.RefuseWhenUnsafe || HeatFractionOf(v) <= CrunchTuning.HeatReleaseFraction;
+        }
+        bool HeatLimited(Vessel v, string what)
+        {
+            double fraction = HeatFractionOf(v);
+            if (!CrunchSettings.RefuseWhenUnsafe)
+            {
+                if (fraction < 1.0) return false;
+                if (v.packed) { ReleaseWarp(); return true; }
+                Detonate(v, CrunchText.StopHeatBlast);
+                return true;
+            }
+            bool held = CrunchMath.HeatHold(heatHeld, fraction, CrunchTuning.HeatHoldFraction, CrunchTuning.HeatReleaseFraction);
+            if (held != heatHeld)
+            {
+                heatHeld = held;
+                Debug.Log(CrunchText.LogHeatHold(what, fraction, held));
+            }
+            return held;
+        }
+        void LogHeat(Vessel v, string what, double kilojoules, double seconds)
+        {
+            heatLogTimer += seconds;
+            if (heatLogTimer < CrunchTuning.HeatLogSeconds) return;
+            heatLogTimer = 0.0;
+            Debug.Log(CrunchText.LogHeatState(what, kilojoules, HeatFractionOf(v)));
+        }
+        string SpoolStatus()
+        {
+            double tier = SpoolTierFor(spoolSeconds);
+            return spoolHeld ? CrunchText.StatusSpoolHeld(spoolSeconds, tier, HeatFractionOf(crunchVessel)) : CrunchText.StatusSpooling(spoolSeconds, tier, spoolRate);
+        }
         static double NominalRateFor(Vessel v)
         {
             ModuleCrunchDrive drive = ModuleCrunchDrive.PrimaryFor(v);
@@ -255,6 +318,10 @@ namespace CrunchDrives
             spoolFinished = false;
             spoolDryTime = 0.0;
             spoolLastUt = -1.0;
+            spoolHeat = 0.0;
+            spoolHeld = false;
+            heatHeld = false;
+            heatLogTimer = 0.0;
             spoolRate = DrawRateFor(v);
             spoolNominal = NominalRateFor(v);
         }
@@ -275,11 +342,17 @@ namespace CrunchDrives
             spoolLastUt = ut;
             spoolElapsed += gameDt;
             spoolRate = DrawRateFor(v);
+            spoolHeld = HeatLimited(v, CrunchText.HeatPhaseSpool);
+            if (spoolHeld) return false;
             double want = System.Math.Min(gameDt * spoolRate, System.Math.Max(0.0, spoolTarget - spoolSeconds) * spoolNominal);
             if (want > 0.0)
             {
                 double got = DrawEnergy(v, want);
+                double heat = CrunchMath.SpoolHeat(got, SpoolHeatFractionFor(v));
                 spoolCharge += got;
+                spoolHeat += heat;
+                AddHeat(v, heat, gameDt);
+                LogHeat(v, CrunchText.HeatPhaseSpool, spoolHeat, gameDt);
                 spoolSeconds += got / spoolNominal;
                 if (got < want * 0.999) spoolDryTime += gameDt * (1.0 - got / want);
                 else spoolDryTime = 0.0;
@@ -288,6 +361,7 @@ namespace CrunchDrives
         }
         void FinishSpool(Vessel v, bool full)
         {
+            StopHeat(v);
             spoolTier = SpoolTierFor(spoolSeconds);
             firstSpoolSeconds = spoolSeconds;
             phase = CrunchPhase.Ready;
@@ -300,9 +374,11 @@ namespace CrunchDrives
         bool StepTurnSpool(Vessel v, double dt)
         {
             bool full = StepSpool(v, dt);
+            if (phase != CrunchPhase.Crunching) return false;
             bool dry = !full && SpoolRanDry();
             if (!full && !dry) return false;
             spoolFinished = true;
+            StopHeat(v);
             spoolTier = SpoolTierFor(spoolSeconds);
             Debug.Log(string.Format("[LSA][CrunchDrives] Second spool done in {0:F1} s ({1}): {2} drawn, {3:F1} spool seconds paid for, coefficient {4:G4}c.",
                 spoolElapsed, full ? "full spool" : "out of charge", CrunchMath.FormatScaled(spoolCharge, "EC", 1e6), spoolSeconds, spoolTier));
@@ -605,10 +681,67 @@ namespace CrunchDrives
         void DoCancel()
         {
             if (phase == CrunchPhase.Paused || phase == CrunchPhase.Ready)
-                End(CrunchText.StopByPlayer);
+                BeginDischarge(crunchVessel);
         }
-        void PauseSpool()
+        void BeginDischarge(Vessel v)
         {
+            ModuleCrunchDrive drive = ModuleCrunchDrive.PrimaryFor(v);
+            double stored = CrunchMath.StoredEnergy(spoolCharge, spoolHeat);
+            double kw = drive != null ? drive.DischargeHeatKw : CrunchTuning.DischargeHeatFactor * spoolNominal;
+            if (drive == null || !drive.HasHeat || stored <= 0.0 || kw <= 0.0)
+            {
+                End(CrunchText.StopByPlayer);
+                return;
+            }
+            dischargeLeft = stored;
+            dischargeTotal = stored;
+            dischargeRate = kw;
+            dischargeLastUt = -1.0;
+            heatHeld = false;
+            heatLogTimer = 0.0;
+            phase = CrunchPhase.Discharging;
+            double seconds = CrunchMath.DischargeSeconds(stored, kw);
+            Status = CrunchText.StatusDischarging(1.0, seconds);
+            Debug.Log(CrunchText.LogDischarge(stored, kw, seconds));
+            Post(CrunchText.MsgDischarge(seconds));
+        }
+        void StepDischarge(Vessel v, double dt)
+        {
+            double ut = Planetarium.GetUniversalTime();
+            double gameDt = dt;
+            if (TimeWarp.CurrentRate > 1.0f && dischargeLastUt >= 0.0)
+                gameDt = System.Math.Max(dt, ut - dischargeLastUt);
+            dischargeLastUt = ut;
+            bool wasHeld = heatHeld;
+            bool limited = HeatLimited(v, CrunchText.HeatPhaseDischarge);
+            if (phase != CrunchPhase.Discharging) return;
+            double fractionLeft = dischargeTotal > 0.0 ? dischargeLeft / dischargeTotal : 0.0;
+            if (limited)
+            {
+                StopHeat(v);
+                ReleaseWarp();
+                if (!wasHeld && heatHeld) Post(CrunchText.MsgDischargeHeld);
+                Status = CrunchText.StatusDischargeHeld(fractionLeft, HeatFractionOf(v));
+                return;
+            }
+            if (wasHeld) Post(CrunchText.MsgDischargeResumed);
+            double step = CrunchMath.DischargeStep(dischargeLeft, dischargeRate, gameDt);
+            dischargeLeft -= step;
+            AddHeat(v, step, gameDt);
+            LogHeat(v, CrunchText.HeatPhaseDischarge, dischargeTotal - dischargeLeft, gameDt);
+            if (dischargeLeft <= 1e-6)
+            {
+                End(CrunchText.StopDischarged);
+                return;
+            }
+            double secondsLeft = CrunchMath.DischargeSeconds(dischargeLeft, dischargeRate);
+            if (TimeWarp.CurrentRate > 1.0f) StepWarpDown(secondsLeft, CrunchTuning.WarpSpoolFinalSeconds);
+            Status = CrunchText.StatusDischarging(dischargeLeft / dischargeTotal, secondsLeft);
+        }
+        void PauseSpool(bool hot = false)
+        {
+            StopHeat(crunchVessel);
+            if (hot) ReleaseWarp();
             spoolTier = SpoolTierFor(spoolSeconds);
             phase = CrunchPhase.Paused;
             spoolLastUt = -1.0;
@@ -616,10 +749,13 @@ namespace CrunchDrives
             Status = CrunchText.StatusPaused(spoolSeconds, spoolTier, CanEngageFromPause);
             Debug.Log(string.Format("[LSA][CrunchDrives] Spool paused after {0:F1} s: {1} drawn, {2:F1} spool seconds paid for, coefficient {3:G4}c held, {4} left on the craft.",
                 spoolElapsed, CrunchMath.FormatScaled(spoolCharge, "EC", 1e6), spoolSeconds, spoolTier, CrunchMath.FormatScaled(ReadStored(crunchVessel), "EC", 1e6)));
-            Post(CrunchText.MsgSpoolPaused(spoolTier));
+            Post(hot ? CrunchText.MsgSpoolHot(spoolTier) : CrunchText.MsgSpoolPaused(spoolTier));
         }
         void ResumeSpool()
         {
+            if (!HeatCool(crunchVessel)) { Refuse(CrunchText.RefuseHot); return; }
+            heatHeld = false;
+            spoolHeld = false;
             phase = CrunchPhase.Spooling;
             spoolLastUt = -1.0;
             spoolRunBase = spoolElapsed;
@@ -757,6 +893,7 @@ namespace CrunchDrives
             stats = StatsFor(v);
             CrunchPlan plan;
             if (!TryPlan(v, false, false, out plan)) return;
+            if (!HeatCool(v)) { Refuse(CrunchText.RefuseHot); return; }
             double stored = ReadStored(v);
             if (arrivalVessel != null) AbortArrival("a new spool started.");
             capturing = false;
@@ -783,6 +920,9 @@ namespace CrunchDrives
                 CrunchMath.FormatScaled(spoolRate, "EC/s", 1e6), CrunchMath.FormatScaled(stored, "EC", 1e6), stats.MinSpeedC, stats.MinSpoolSeconds, stats.MaxSpeedC, stats.MaxSpoolSeconds, CrunchMath.FormatScaled(spoolNominal, "EC", 1e6)));
             Debug.Log(string.Format("[LSA][CrunchDrives] Drive stats: ramps {0:F1} s, aim tolerance {1:F1} deg, shortest leg {2:F2} s, capture at {3:P1} of escape speed and {4} above the surface, glow over {5:F1} spool seconds.",
                 stats.RampSeconds, stats.TargetAlignToleranceDeg, stats.MinCrunchSeconds, stats.CaptureSpeedFraction, CrunchMath.FormatScaled(stats.CaptureSafeAltitude, "m"), stats.GlowSpoolSeconds));
+            ModuleCrunchDrive heatDrive = ModuleCrunchDrive.PrimaryFor(v);
+            if (heatDrive != null && heatDrive.HasHeat)
+                Debug.Log(CrunchText.LogHeatPlan(spoolRate * heatDrive.SpoolHeatFraction, heatDrive.DischargeHeatKw, heatDrive.HeatLimitK));
             Post(CrunchText.MsgSpoolStartOpen);
         }
         bool TryEngage(Vessel v)
@@ -957,10 +1097,11 @@ namespace CrunchDrives
                     ReleaseWarp();
                     turnSettled = 0.0;
                 }
-                else
+                else if (phase == CrunchPhase.Crunching)
                 {
-                    if (TimeWarp.CurrentRate > 1.0f) StepWarpDown(SpoolSecondsLeft(), CrunchTuning.WarpSpoolFinalSeconds);
-                    Status = CrunchText.StatusSpooling(spoolSeconds, SpoolTierFor(spoolSeconds), spoolRate);
+                    if (spoolHeld) ReleaseWarp();
+                    else if (TimeWarp.CurrentRate > 1.0f) StepWarpDown(SpoolSecondsLeft(), CrunchTuning.WarpSpoolFinalSeconds);
+                    Status = SpoolStatus();
                 }
                 return;
             }
@@ -1005,7 +1146,7 @@ namespace CrunchDrives
             {
                 if (!StepTurnSpool(v, dt))
                 {
-                    Status = CrunchText.StatusSpooling(spoolSeconds, SpoolTierFor(spoolSeconds), spoolRate);
+                    if (phase == CrunchPhase.Crunching) Status = SpoolStatus();
                     return;
                 }
             }
@@ -1377,6 +1518,7 @@ namespace CrunchDrives
             if (phase == CrunchPhase.Spooling) return true;
             if (phase == CrunchPhase.Paused) return true;
             if (phase == CrunchPhase.Ready) return true;
+            if (phase == CrunchPhase.Discharging) return true;
             if (phase != CrunchPhase.Crunching) return false;
             if (turning) return turnSpooling && (!CrunchSettings.LooseStart || turnSettled >= CrunchTuning.TurnSettleSeconds);
             return activeWarpOk;
@@ -1426,7 +1568,14 @@ namespace CrunchDrives
             }
             if (phase == CrunchPhase.Spooling)
             {
-                if (StepSpool(v, dt))
+                bool full = StepSpool(v, dt);
+                if (phase != CrunchPhase.Spooling) return;
+                if (spoolHeld)
+                {
+                    if (CrunchSettings.RefuseWhenUnsafe) PauseSpool(true);
+                    else Status = SpoolStatus();
+                }
+                else if (full)
                 {
                     FinishSpool(v, true);
                 }
@@ -1446,8 +1595,13 @@ namespace CrunchDrives
                 else
                 {
                     if (TimeWarp.CurrentRate > 1.0f) StepWarpDown(SpoolSecondsLeft(), CrunchTuning.WarpSpoolFinalSeconds);
-                    Status = CrunchText.StatusSpooling(spoolSeconds, SpoolTierFor(spoolSeconds), spoolRate);
+                    Status = SpoolStatus();
                 }
+                return;
+            }
+            if (phase == CrunchPhase.Discharging)
+            {
+                StepDischarge(v, dt);
                 return;
             }
             if (phase == CrunchPhase.Paused)
@@ -1610,6 +1764,11 @@ namespace CrunchDrives
         {
             bool wasCrunching = phase == CrunchPhase.Crunching;
             Vessel ended = crunchVessel;
+            StopHeat(ended);
+            heatHeld = false;
+            spoolHeld = false;
+            dischargeLeft = 0.0;
+            dischargeTotal = 0.0;
             Vessel endedTarget = lockedTarget as Vessel;
             turnCtl.End();
             departingZones.Clear();

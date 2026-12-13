@@ -38,6 +38,21 @@ namespace CrunchDrives
                 "\n<b>Minimum Time to Charge: </b>{1} s",
                 CrunchMath.FormatScaled(fullChargeEc, "EC", 1e6), CrunchMath.FormatNumber(minChargeSeconds));
         }
+        public const string ColorThermal = "#fc720e";
+        public const string HeadingThermal = "Thermal Parameters:";
+        public static string HeadingPlain(string color, string text) { return "<color=" + color + ">" + text + "</color>"; }
+        public static string ModuleInfoThermal(double spoolKw, double dischargeKw, double outletK, bool systemHeat)
+        {
+            return "\n\n" + HeadingPlain(ColorThermal, HeadingThermal) +
+                   "\n- <b>Spool Waste Heat: </b>" + CrunchMath.FormatNumber(spoolKw) + " kW" +
+                   "\n- <b>Discharge Heat: </b>" + CrunchMath.FormatNumber(dischargeKw) + " kW" +
+                   (systemHeat ? "\n- <b>Outlet Temperature: </b>" + CrunchMath.FormatNumber(outletK) + " K" : "");
+        }
+        public const string HeatPhaseSpool = "Spool";
+        public const string HeatPhaseDischarge = "Discharge";
+        public const string HeatBackendNone = "none";
+        public const string HeatBackendStock = "stock core heat";
+        public const string HeatBackendSystemHeat = "SystemHeat";
         public static string PrimaryField(double maxSpeedC, double attitudeToleranceDeg, int variantCount)
         {
             string text = string.Format("<b>Max. Speed:</b> {0:G3} c\n<b>Attitude Tolerance:</b> {1:F2}\u00b0", maxSpeedC, attitudeToleranceDeg);
@@ -68,6 +83,7 @@ namespace CrunchDrives
                 case CrunchPhase.Spooling: return "SPOOLING...";
                 case CrunchPhase.Paused: return "HALTED";
                 case CrunchPhase.Ready: return "READY";
+                case CrunchPhase.Discharging: return "DISCHARGING...";
                 case CrunchPhase.Crunching: return "ACTIVE";
                 default: return "IDLE";
             }
@@ -150,6 +166,34 @@ namespace CrunchDrives
                  + "Throttle and translation locked out.";
         }
         public const string StatusReady = "READY\nAwaiting engagement.";
+        public static string StatusDischarging(double fractionLeft, double secondsLeft)
+        {
+            return string.Format(
+                "DISCHARGING\nCASIMIR BLADES SPINNING DOWN.\n" +
+                "Negative energy remaining: {0:P0}\n" +
+                "Time remaining: {1}\n",
+                fractionLeft, FormatDuration(secondsLeft))
+                 + "Throttle and translation locked out.";
+        }
+        public static string StatusDischargeHeld(double fractionLeft, double temperatureFraction)
+        {
+            return string.Format(
+                "DISCHARGE HELD\nCASIMIR BLADES OVERHEATED.\n" +
+                "Negative energy remaining: {0:P0}\n" +
+                "Temperature: {1:P0} of limit\n",
+                fractionLeft, temperatureFraction)
+                 + "Discharge resumes once the craft has cooled.";
+        }
+        public static string StatusSpoolHeld(double elapsed, double tierC, double temperatureFraction)
+        {
+            return string.Format(
+                "SPOOL HELD\nCASIMIR BLADES OVERHEATED.\n" +
+                "{0}: {1:F1} s\n" +
+                "{2}: {3:G3}c\n" +
+                "Temperature: {4:P0} of limit\n",
+                FieldSpool, elapsed, FieldCoefficient, tierC, temperatureFraction)
+                 + "Spool resumes once the craft has cooled.";
+        }
         public static string StatusCrunching(bool backwards, double tierC, double elapsed, double duration,
                                              double gm, double offAxisDeg, double realSpeed, string body, string lockInfo)
         {
@@ -201,6 +245,13 @@ namespace CrunchDrives
             return string.Format("Casimir blades halted. Coefficient achieved: {0:G3}c.", tierC);
         }
         public const string MsgSpoolResumed = "Resuming spool...";
+        public static string MsgSpoolHot(double tierC)
+        {
+            return string.Format("Casimir blades overheated and halted. Coefficient achieved: {0:G3}c.", tierC);
+        }
+        public static string MsgDischarge(double seconds) { return "Discharging negative energy over " + FormatDuration(seconds) + "..."; }
+        public const string MsgDischargeHeld = "Discharge held. Casimir blades overheated.";
+        public const string MsgDischargeResumed = "Resuming discharge...";
         public static string MsgEngaged(string dir) { return "Crunch field engaged (" + dir + ")."; }
         public static string MsgRefused(string reason) { return "Crunch refused: " + reason; }
         public static string MsgEnded(string reason) { return "Crunch ended: " + reason + " Engine controls restored."; }
@@ -227,6 +278,7 @@ namespace CrunchDrives
         public const string RefuseOtherVessels = "Another craft is loaded nearby.";
         public const string RefuseAtmosphere = "The craft is inside an atmosphere.";
         public const string RefuseEnginesActive = "Reaction engines are active.";
+        public const string RefuseHot = "The Casimir blades have not cooled enough to spool.";
         public static string RefuseZone(string body) { return "The craft is inside " + body + "'s dropout sphere."; }
         public static string RefuseZoneAhead(string body) { return "The craft may re-enter " + body + "'s dropout sphere."; }
         public static string RefuseZoneInward(string body) { return "The craft may proceed deeper into " + body + "'s dropout sphere."; }
@@ -245,6 +297,8 @@ namespace CrunchDrives
         public const string StopOtherVessel = "Another craft entered physics range.";
         public const string StopEngineThrust = "Engine vibrations have unbalanced the Casimir blades.";
         public const string StopEngineBlast = "Engine vibrations have destroyed the Casimir blades.";
+        public const string StopHeatBlast = "Waste heat has destroyed the Casimir blades.";
+        public const string StopDischarged = "Casimir blades discharged.";
         public const string StopAtmosphereBlast = "The crunch field met dense atmosphere.";
         public const string StopTargetLost = "Target lost.";
         public const string StopDuration = "Crunch complete.";
@@ -348,6 +402,29 @@ namespace CrunchDrives
         public static string LogBystanderFailed(string vessel, string error)
         {
             return "[LSA][CrunchDrives] Could not leave " + vessel + " behind: " + error;
+        }
+        public static string LogHeatBackend(string backend) { return "[LSA][CrunchDrives] Heat backend: " + backend; }
+        public const string LogHeatNone = "[LSA][CrunchDrives] No heat module on the crunch drive; heat is not generated.";
+        public static string LogHeatPushFailed(string error) { return "[LSA][CrunchDrives] SystemHeat flux call failed: " + error; }
+        public const string LogSystemHeatMissing = "[LSA][CrunchDrives] SystemHeat is installed but the crunch drive has no ModuleSystemHeat.";
+        public static string LogSystemHeatNoFlux(string members) { return "[LSA][CrunchDrives] ModuleSystemHeat has no usable AddFlux(string, float, float, bool). Flux and temperature members: " + members; }
+        public static string LogSystemHeatNoTemperature(string members) { return "[LSA][CrunchDrives] ModuleSystemHeat loop temperature not found, temperature limits are disabled. Flux and temperature members: " + members; }
+        public static string LogSystemHeatFailed(string error) { return "[LSA][CrunchDrives] SystemHeat lookup failed: " + error; }
+        public static string LogHeatPlan(double spoolKw, double dischargeKw, double limitK)
+        {
+            return string.Format("[LSA][CrunchDrives] Heat: spool waste {0}, discharge {1}, limit {2:F0} K.", CrunchMath.FormatScaled(spoolKw * 1000.0, "W"), CrunchMath.FormatScaled(dischargeKw * 1000.0, "W"), limitK);
+        }
+        public static string LogHeatState(string phase, double heatKj, double fraction)
+        {
+            return string.Format("[LSA][CrunchDrives] Heat {0}: {1} generated, {2:P0} of limit.", phase, CrunchMath.FormatScaled(heatKj * 1000.0, "J"), fraction);
+        }
+        public static string LogHeatHold(string phase, double fraction, bool held)
+        {
+            return string.Format("[LSA][CrunchDrives] {0} {1} at {2:P0} of the temperature limit.", phase, held ? "held" : "released", fraction);
+        }
+        public static string LogDischarge(double storedKj, double kw, double seconds)
+        {
+            return string.Format("[LSA][CrunchDrives] Discharging {0} at {1} over {2:F1} s.", CrunchMath.FormatScaled(storedKj * 1000.0, "J"), CrunchMath.FormatScaled(kw * 1000.0, "W"), seconds);
         }
         public static string LogDriveDetonated(string part)
         {

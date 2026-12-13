@@ -246,6 +246,18 @@ namespace CrunchDrives.Core
             double t = (-b - Math.Sqrt(disc)) / (2 * a);
             return (t >= 0 && t <= 1) ? t : (double?)null;
         }
+        public static double SpoolHeat(double ecDrawn, double fraction)
+            => Math.Max(0.0, ecDrawn) * Math.Min(1.0, Math.Max(0.0, fraction));
+        public static double StoredEnergy(double ecDrawn, double heat)
+            => Math.Max(0.0, ecDrawn - heat);
+        public static double DischargeSeconds(double storedKj, double kw)
+            => kw > 0.0 ? Math.Max(0.0, storedKj) / kw : 0.0;
+        public static double DischargeStep(double remainingKj, double kw, double seconds)
+            => Math.Min(Math.Max(0.0, remainingKj), Math.Max(0.0, kw) * Math.Max(0.0, seconds));
+        public static double TemperatureFraction(double temperature, double limit)
+            => limit > 0.0 ? Math.Max(0.0, temperature) / limit : 0.0;
+        public static bool HeatHold(bool held, double fraction, double holdAt, double releaseAt)
+            => fraction >= holdAt || (held && fraction > releaseAt);
         public static string FormatNumber(double value)
         {
             return value.ToString("0.##", CultureInfo.InvariantCulture);
