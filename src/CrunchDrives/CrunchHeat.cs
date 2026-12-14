@@ -83,6 +83,7 @@ namespace CrunchDrives
         readonly double outlet;
         double flux;
         bool pushed;
+        bool failed;
         SystemHeatLink(PartModule module, MethodInfo addFlux, MemberInfo temperature, string sourceId, double limit, double outlet)
         {
             this.module = module;
@@ -125,8 +126,13 @@ namespace CrunchDrives
             if (pushed) Push(0.0);
             pushed = false;
         }
+        public void Preview(double kilowatts)
+        {
+            Push(kilowatts);
+        }
         void Push(double kilowatts)
         {
+            if (failed) return;
             try
             {
                 ParameterInfo[] ps = addFlux.GetParameters();
@@ -141,6 +147,7 @@ namespace CrunchDrives
             }
             catch (Exception e)
             {
+                failed = true;
                 Debug.Log(CrunchText.LogHeatPushFailed(e.Message));
             }
         }

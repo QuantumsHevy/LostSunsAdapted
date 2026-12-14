@@ -81,6 +81,11 @@ namespace CrunchDrives
         {
             if (heat != null) heat.Tick();
         }
+        void LateUpdate()
+        {
+            SystemHeatLink link = heat as SystemHeatLink;
+            if (link != null && HighLogic.LoadedSceneIsEditor) link.Preview(DischargeHeatKw);
+        }
         [KSPField(guiActive = true, guiActiveEditor = false, guiName = CrunchText.FieldStatus, groupName = MainGroup, groupDisplayName = CrunchText.GroupTitle)]
         public string statusLine = CrunchText.PhaseWord(CrunchPhase.Idle, false);
         [KSPField(guiActive = true, guiActiveEditor = false, guiName = CrunchText.FieldCoefficient, groupName = MainGroup, groupDisplayName = CrunchText.GroupTitle)]
@@ -264,6 +269,10 @@ namespace CrunchDrives
                 tube.Attach(part);
                 heat = DriveHeat.Create(this);
                 Debug.Log(CrunchText.LogHeatBackend(heat.Name));
+            }
+            else if (HighLogic.LoadedSceneIsEditor && DriveHeat.SystemHeatInstalled())
+            {
+                heat = SystemHeatLink.TryCreate(this);
             }
         }
         void OnDestroy()

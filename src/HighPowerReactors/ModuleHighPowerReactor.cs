@@ -16,12 +16,14 @@ namespace HighPowerReactors
         [KSPField(isPersistant = false)] public double outletTemperatureK = 0.0;
         [KSPField(isPersistant = false)] public string runningEffect = "reactorRunning";
         readonly ReactorGlow glow = new ReactorGlow();
+        readonly ReactorHeatPreview heatPreview = new ReactorHeatPreview();
         float effectSent = -1f;
         public override void OnStart(StartState state)
         {
             base.OnStart(state);
             glow.Reset();
             effectSent = -1f;
+            if (HighLogic.LoadedSceneIsEditor) heatPreview.Attach(part, this);
         }
         void OnDestroy()
         {
@@ -90,7 +92,9 @@ namespace HighPowerReactors
         }
         void LateUpdate()
         {
-            if (HighLogic.LoadedSceneIsEditor) Tick(IsActivated);
+            if (!HighLogic.LoadedSceneIsEditor) return;
+            Tick(IsActivated);
+            heatPreview.Update(IsActivated);
         }
         void Tick(bool on)
         {

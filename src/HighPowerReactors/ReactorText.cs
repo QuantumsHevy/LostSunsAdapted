@@ -24,6 +24,8 @@ namespace HighPowerReactors
         public const string InfoOutputs = "\n- <b>Outputs:</b>";
         public static string InfoResource(string name, double perSecond) { return string.Format("\n-- {0}: {1} u/s", name, ReactorMath.FormatRate(perSecond)); }
         // Debug Logs
+        public static string LogHeatPreview(string part, double kilowatts, double kelvin) { return string.Format("[LSA][HighPowerReactors] Editor heat preview on {0}: {1:F0} kW at {2:F0} K.", part, kilowatts, kelvin); }
+        public static string LogHeatPreviewFailed(string error) { return "[LSA][HighPowerReactors] Editor heat preview failed: " + error; }
         public const string LogBootstrapPassed = "[LSA][HighPowerReactors] Bootstrap passed";
         public const string LogNoGlowMaterial = "[LSA][HighPowerReactors] No emissives found on part";
         public static string LogGlowMaterials(int materials, int renderers)
