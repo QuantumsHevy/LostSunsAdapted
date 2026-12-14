@@ -35,6 +35,7 @@ namespace CrunchDrives
             }
         }
         public static bool IsPaused { get { return instance != null && instance.phase == CrunchPhase.Paused; } }
+        public static double SpoolDrawNow { get { return instance != null && IsSpooling && !instance.spoolHeld ? instance.spoolRate : 0.0; } }
         public static double DischargeFraction { get { return instance != null && instance.phase == CrunchPhase.Discharging && instance.dischargeTotal > 0.0 ? instance.dischargeLeft / instance.dischargeTotal : 0.0; } }
         public static double SpoolElapsed { get { return instance != null && IsSpooling ? instance.spoolElapsed - instance.spoolRunBase : 0.0; } }
         public static double SpoolSecondsPaid { get { return instance != null && (IsSpooling || IsPaused) ? instance.spoolSeconds : 0.0; } }

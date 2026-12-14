@@ -79,6 +79,7 @@ namespace CrunchDrives
         }
         void FixedUpdate()
         {
+            if (HighLogic.LoadedSceneIsFlight) spoolDrawNow = IsPrimary() ? CrunchController.SpoolDrawNow : 0.0;
             if (heat != null) heat.Tick();
         }
         void LateUpdate()
@@ -160,6 +161,7 @@ namespace CrunchDrives
         [KSPField(isPersistant = true, guiActive = true, guiActiveEditor = true, guiName = CrunchText.FieldDraw, groupName = MainGroup, groupDisplayName = CrunchText.GroupTitle),
          UI_FloatRange(minValue = (float)CrunchTuning.SpoolRateMinEc, maxValue = (float)CrunchTuning.SpoolRateMaxEc, stepIncrement = (float)CrunchTuning.SpoolRateStepEc, scene = UI_Scene.All)]
         public float spoolDraw = 0f;
+        [KSPField(isPersistant = false)] public double spoolDrawNow = 0.0;
         public double SpoolDrawRate
         {
             get { return Math.Max(SpoolRateMinEc, Math.Min(SpoolRateMaxEc, spoolDraw > 0f ? spoolDraw : SpoolEcPerSecond)); }
