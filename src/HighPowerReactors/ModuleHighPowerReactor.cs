@@ -23,7 +23,12 @@ namespace HighPowerReactors
             base.OnStart(state);
             glow.Reset();
             effectSent = -1f;
-            if (HighLogic.LoadedSceneIsEditor) heatPreview.Attach(part, this);
+            if (HighLogic.LoadedSceneIsEditor) heatPreview.Attach(part, this, true);
+            else if (HighLogic.LoadedSceneIsFlight)
+            {
+                heatPreview.Attach(part, this, false);
+                heatPreview.Clear();
+            }
         }
         void OnDestroy()
         {

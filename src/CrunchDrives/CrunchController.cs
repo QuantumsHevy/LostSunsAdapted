@@ -148,7 +148,7 @@ namespace CrunchDrives
         double spoolHeat;
         bool spoolHeld;
         bool heatHeld;
-        double heatLogTimer;
+        float heatLogAt;
         double dischargeLeft;
         double dischargeTotal;
         double dischargeRate;
@@ -253,11 +253,10 @@ namespace CrunchDrives
             }
             return held;
         }
-        void LogHeat(Vessel v, string what, double kilojoules, double seconds)
+        void LogHeat(Vessel v, string what, double kilojoules)
         {
-            heatLogTimer += seconds;
-            if (heatLogTimer < CrunchTuning.HeatLogSeconds) return;
-            heatLogTimer = 0.0;
+            if (Time.unscaledTime - heatLogAt < CrunchTuning.HeatLogSeconds) return;
+            heatLogAt = Time.unscaledTime;
             Debug.Log(CrunchText.LogHeatState(what, kilojoules, HeatFractionOf(v)));
         }
         string SpoolStatus()
@@ -322,7 +321,7 @@ namespace CrunchDrives
             spoolHeat = 0.0;
             spoolHeld = false;
             heatHeld = false;
-            heatLogTimer = 0.0;
+            heatLogAt = Time.unscaledTime;
             spoolRate = DrawRateFor(v);
             spoolNominal = NominalRateFor(v);
         }
@@ -353,7 +352,7 @@ namespace CrunchDrives
                 spoolCharge += got;
                 spoolHeat += heat;
                 AddHeat(v, heat, gameDt);
-                LogHeat(v, CrunchText.HeatPhaseSpool, spoolHeat, gameDt);
+                LogHeat(v, CrunchText.HeatPhaseSpool, spoolHeat);
                 spoolSeconds += got / spoolNominal;
                 if (got < want * 0.999) spoolDryTime += gameDt * (1.0 - got / want);
                 else spoolDryTime = 0.0;
@@ -699,7 +698,7 @@ namespace CrunchDrives
             dischargeRate = kw;
             dischargeLastUt = -1.0;
             heatHeld = false;
-            heatLogTimer = 0.0;
+            heatLogAt = Time.unscaledTime;
             phase = CrunchPhase.Discharging;
             double seconds = CrunchMath.DischargeSeconds(stored, kw);
             Status = CrunchText.StatusDischarging(1.0, seconds);
@@ -729,7 +728,7 @@ namespace CrunchDrives
             double step = CrunchMath.DischargeStep(dischargeLeft, dischargeRate, gameDt);
             dischargeLeft -= step;
             AddHeat(v, step, gameDt);
-            LogHeat(v, CrunchText.HeatPhaseDischarge, dischargeTotal - dischargeLeft, gameDt);
+            LogHeat(v, CrunchText.HeatPhaseDischarge, dischargeTotal - dischargeLeft);
             if (dischargeLeft <= 1e-6)
             {
                 End(CrunchText.StopDischarged);

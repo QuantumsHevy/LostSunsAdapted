@@ -270,6 +270,7 @@ namespace CrunchDrives
                 tube = new CrunchTube();
                 tube.Attach(part);
                 heat = DriveHeat.Create(this);
+                heat.Reset();
                 Debug.Log(CrunchText.LogHeatBackend(heat.Name));
             }
             else if (HighLogic.LoadedSceneIsEditor && DriveHeat.SystemHeatInstalled())
@@ -478,7 +479,7 @@ namespace CrunchDrives
             for (int i = 0; i < renderers.Length; i++)
             {
                 Renderer r = renderers[i];
-                if (r == null || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+                if (r == null || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer || !OwnsRenderer(r)) continue;
                 Material shared = r.sharedMaterial;
                 if (shared == null || !shared.HasProperty(EmissiveColorId)) continue;
                 Material own = r.material;
@@ -487,6 +488,16 @@ namespace CrunchDrives
             }
             if (found == 0) Debug.Log(CrunchText.LogNoGlowMaterial);
             else Debug.Log(CrunchText.LogGlowMaterials(found, renderers.Length));
+        }
+        bool OwnsRenderer(Renderer r)
+        {
+            Transform root = part.transform;
+            for (Transform c = r.transform; c != null; c = c.parent)
+            {
+                if (c == root) return true;
+                if (c.GetComponent<Part>() != null) return false;
+            }
+            return false;
         }
         void ReleaseGlowMaterials()
         {

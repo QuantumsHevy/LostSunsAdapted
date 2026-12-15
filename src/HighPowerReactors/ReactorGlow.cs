@@ -4,15 +4,19 @@ namespace HighPowerReactors
 {
     public class ReactorGlow
     {
+        const float RecollectSeconds = 1f;
         static readonly int EmissiveColorId = Shader.PropertyToID("_EmissiveColor");
-        readonly List<Material> materials = new List<Material>();
-        bool collected;
+        readonly List<Renderer> renderers = new List<Renderer>();
+        readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        float nextCollect;
+        int logged = -1;
         float level;
         float sent = -1f;
         public void Reset()
         {
             Release();
-            collected = false;
+            nextCollect = 0f;
+            logged = -1;
         }
         public float Level { get { return level; } }
         public void Update(Part part, bool on, float riseSeconds, float fallSeconds)
@@ -20,41 +24,53 @@ namespace HighPowerReactors
             float target = on ? 1f : 0f;
             float seconds = target > level ? riseSeconds : fallSeconds;
             level = seconds > 0f ? Mathf.MoveTowards(level, target, Time.deltaTime / seconds) : target;
-            if (!collected) Collect(part);
-            if (materials.Count == 0) return;
+            if (Time.unscaledTime >= nextCollect) Collect(part);
+            if (renderers.Count == 0) return;
             if (Mathf.Abs(level - sent) < 0.002f && !(level == 0f && sent != 0f) && !(level == 1f && sent != 1f)) return;
             sent = level;
             Color emissive = new Color(level, level, level, level);
-            for (int i = 0; i < materials.Count; i++)
+            for (int i = 0; i < renderers.Count; i++)
             {
-                if (materials[i] != null) materials[i].SetColor(EmissiveColorId, emissive);
+                Renderer r = renderers[i];
+                if (r == null) continue;
+                r.GetPropertyBlock(block);
+                block.SetColor(EmissiveColorId, emissive);
+                r.SetPropertyBlock(block);
             }
+        }
+        static bool Owns(Transform root, Transform t)
+        {
+            for (Transform c = t; c != null; c = c.parent)
+            {
+                if (c == root) return true;
+                if (c.GetComponent<Part>() != null) return false;
+            }
+            return false;
         }
         void Collect(Part part)
         {
-            Release();
-            collected = true;
+            nextCollect = Time.unscaledTime + RecollectSeconds;
+            renderers.Clear();
             sent = -1f;
-            Renderer[] renderers = part.GetComponentsInChildren<Renderer>(true);
-            int found = 0;
-            for (int i = 0; i < renderers.Length; i++)
+            Renderer[] all = part.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < all.Length; i++)
             {
-                Renderer r = renderers[i];
+                Renderer r = all[i];
                 if (r == null || r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
+                if (!Owns(part.transform, r.transform)) continue;
                 Material shared = r.sharedMaterial;
                 if (shared == null || !shared.HasProperty(EmissiveColorId)) continue;
-                Material own = r.material;
-                materials.Add(own);
-                found++;
+                renderers.Add(r);
             }
-            if (found == 0) Debug.Log(ReactorText.LogNoGlowMaterial);
-            else Debug.Log(ReactorText.LogGlowMaterials(found, renderers.Length));
+            if (renderers.Count == logged) return;
+            logged = renderers.Count;
+            if (renderers.Count == 0) Debug.Log(ReactorText.LogNoGlowMaterial);
+            else Debug.Log(ReactorText.LogGlowMaterials(renderers.Count, all.Length));
         }
         public void Release()
         {
-            for (int i = 0; i < materials.Count; i++)
-                if (materials[i] != null) UnityEngine.Object.Destroy(materials[i]);
-            materials.Clear();
+            renderers.Clear();
+            sent = -1f;
         }
     }
 }

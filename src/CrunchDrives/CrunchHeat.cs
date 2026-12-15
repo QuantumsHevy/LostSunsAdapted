@@ -11,6 +11,7 @@ namespace CrunchDrives
         void Deposit(double kilojoules, double seconds);
         void Tick();
         void Clear();
+        void Reset();
     }
     internal static class DriveHeat
     {
@@ -44,6 +45,7 @@ namespace CrunchDrives
         public void Deposit(double kilojoules, double seconds) { }
         public void Tick() { }
         public void Clear() { }
+        public void Reset() { }
     }
     internal class StockHeat : IDriveHeat
     {
@@ -71,6 +73,7 @@ namespace CrunchDrives
         }
         public void Tick() { }
         public void Clear() { }
+        public void Reset() { }
     }
     internal class SystemHeatLink : IDriveHeat
     {
@@ -125,6 +128,12 @@ namespace CrunchDrives
             flux = 0.0;
             if (pushed) Push(0.0);
             pushed = false;
+        }
+        public void Reset()
+        {
+            flux = 0.0;
+            pushed = false;
+            Push(0.0);
         }
         public void Preview(double kilowatts)
         {

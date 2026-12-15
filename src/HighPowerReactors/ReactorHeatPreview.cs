@@ -11,7 +11,7 @@ namespace HighPowerReactors
         float power;
         float outlet;
         bool failed;
-        public void Attach(Part part, PartModule reactor)
+        public void Attach(Part part, PartModule reactor, bool log)
         {
             try
             {
@@ -31,9 +31,22 @@ namespace HighPowerReactors
                         ParameterInfo[] ps = m.GetParameters();
                         if (m.Name == "AddFlux" && ps.Length == 4 && ps[0].ParameterType == typeof(string) && ps[3].ParameterType == typeof(bool)) { addFlux = m; break; }
                     }
-                    if (addFlux != null) Debug.Log(ReactorText.LogHeatPreview(part.partInfo != null ? part.partInfo.name : part.name, power, outlet));
+                    if (addFlux != null && log) Debug.Log(ReactorText.LogHeatPreview(part.partInfo != null ? part.partInfo.name : part.name, power, outlet));
                     return;
                 }
+            }
+            catch (Exception e)
+            {
+                failed = true;
+                Debug.Log(ReactorText.LogHeatPreviewFailed(e.Message));
+            }
+        }
+        public void Clear()
+        {
+            if (addFlux == null || failed) return;
+            try
+            {
+                addFlux.Invoke(heatModule, new object[] { SourceId, outlet, 0f, false });
             }
             catch (Exception e)
             {
