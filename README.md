@@ -1,6 +1,6 @@
 # Lost Suns Adapted
 
-A Kerbal Space Program mod suite that attempts to add a working crunch drive and supplemental technologies from Staladus' *Lost Suns*.
+A Kerbal Space Program mod suite that attempts to add a working crunch drive and other supplemental technologies from Staladus' *Lost Suns* webseries.
 
 ## Dependencies
 
@@ -34,7 +34,7 @@ This mod is not yet available to install via CKAN.
 ## Credits
 
 - **[Quantums Hevy](https://github.com/QuantumsHevy)**, original mod author
-- **[Danyal Adam](https://www.youtube.com/@DanyalAdam-n3n)**, part modeler and contributor
+- **[Danyal Adam](https://www.youtube.com/@DanyalAdam-n3n)**, part modeler and (enthusiastic) contributor
 - **[Staladus](https://www.youtube.com/@Staladus)**, author of the *Lost Suns* IP and original creator of this Crunch Drive concept
 - **[Wild Blue Industries](https://github.com/Angel-125)**, author of [Blueshift](https://github.com/Angel-125/Blueshift) from which FTL methodology for KSP was heavily referenced
 - **[Umbra Space Industries](https://github.com/UmbraSpaceIndustries)**, author of [Warp Drive](https://github.com/UmbraSpaceIndustries/WarpDrive) from which FTL methodology for KSP was heavily referenced

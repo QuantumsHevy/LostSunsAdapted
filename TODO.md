@@ -1,6 +1,6 @@
 # To Do
 
-## Meta
+<!-- ## Meta -->
 
 ## Parts
 
@@ -13,5 +13,4 @@
 
 ## Compatibility
 
-- Figure out why System Heat stats don't show until after part placement in VAB (FFT's reactors' stats do show up)
-- Make part heat (System Heat) and electricity (Dynamic Battery Storage) stats show up in the respective editor simulations.
+- Figure out why System Heat stats don't show until after part placement in VAB (FFT's reactors' stats do show up, somehow)
