@@ -27,9 +27,9 @@ jobs:
       - name: Check the version file matches the release tag
         if: github.event_name == 'release'
         run: |
-          VERSION_FILE=$(find GameData/LostSunsAdapted/CrunchDrives -maxdepth 1 -name '*.version' | head -n 1)
+          VERSION_FILE=$(find GameData/LostSunsAdapted/Versioning -maxdepth 1 -name '*.version' | head -n 1)
           if [ -z "$VERSION_FILE" ]; then
-            echo "::error::No .version file found in GameData/LostSunsAdapted/CrunchDrives."
+            echo "::error::No .version file found in GameData/LostSunsAdapted/Versioning."
             exit 1
           fi
           # Strip a UTF-8 byte order mark, if the file has one, so jq can read it.
@@ -64,19 +64,15 @@ jobs:
             exit 1
           fi
           if ! unzip -Z1 "$ZIP" | grep -q '^LostSunsAdapted/CrunchDrives/Plugins/LostSunsCrunchDrives\.dll$'; then
-            echo "::error::No plugin .dll in the zip. Build in Release and commit the .dll under GameData/LostSunsAdapted/CrunchDrives/Plugins."
-            exit 1
-          fi
-          if ! unzip -Z1 "$ZIP" | grep -q '^LostSunsAdapted/CrunchDrives/Versioning/[^/]*\.version$'; then
-            echo "::error::No .version file in the zip. Expected under GameData/LostSunsAdapted/CrunchDrives/Versioning."
+            echo "::error::No crunchdrives plugin .dll in the zip. Build in Release and commit the .dll under GameData/LostSunsAdapted/CrunchDrives/Plugins."
             exit 1
           fi
           if ! unzip -Z1 "$ZIP" | grep -q '^LostSunsAdapted/HighPowerReactors/Plugins/LostSunsHighPowerReactors\.dll$'; then
             echo "::error::No reactors plugin .dll in the zip. Build in Release and commit the .dll under GameData/LostSunsAdapted/HighPowerReactors/Plugins."
             exit 1
           fi
-          if ! unzip -Z1 "$ZIP" | grep -q '^LostSunsAdapted/HighPowerReactors/Versioning/[^/]*\.version$'; then
-            echo "::error::No reactors .version file in the zip. Expected under GameData/LostSunsAdapted/HighPowerReactors/Versioning."
+          if ! unzip -Z1 "$ZIP" | grep -q '^LostSunsAdapted/Versioning/[^/]*\.version$'; then
+            echo "::error::No mod .version file in the zip. Expected under GameData/LostSunsAdapted/Versioning."
             exit 1
           fi
           echo "Zip contents:"
