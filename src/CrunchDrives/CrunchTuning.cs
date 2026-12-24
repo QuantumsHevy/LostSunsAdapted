@@ -22,7 +22,7 @@ namespace CrunchDrives
         public const double WarpSpoolFinalSeconds = 10.0;   // Time to end time warp before a spool ends.
         public const double WarpStepSeconds = 2.5;          // Real-time duration of a time warp step.
         // Sounds
-        public const double CueHoldSeconds = 6.4;           // Hold duration for one-shot sound cues.
+        public const double CueHoldSeconds = 5.0;           // Hold duration for one-shot sound cues.
         public const double SpoolPitchRiseSeconds = 2.5;
         public const double SpoolPitchFallSeconds = 1.5;
         public const double SpoolPitchStart = 0.5;
